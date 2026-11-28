@@ -47,3 +47,27 @@ class TestPasserelle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(TestClient is None, "fastapi ou httpx non installé")
+class TestDiagnostic(unittest.TestCase):
+    def test_presence_sans_valeur(self):
+        import jokko.passerelle as pas
+        ancien = {k: os.environ.get(k) for k in pas.SECRETS["sunu_mairie"]}
+        os.environ["SUNU_MAIRIE_SUPABASE_URL"] = "http://127.0.0.1:9"   # port fermé : injoignable
+        os.environ["SUNU_MAIRIE_SUPABASE_ANON_KEY"] = "sb_publishable_valeur_secrete"
+        for k in ("SUNU_MAIRIE_URL", "SUNU_MAIRIE_EMAIL", "SUNU_MAIRIE_MOT_DE_PASSE"):
+            os.environ.pop(k, None)
+        try:
+            r = TestClient(app).get("/v1/diagnostic")
+        finally:
+            for k, v in ancien.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("valeur_secrete", r.text)                    # jamais de valeur renvoyée
+        d = r.json()["sunu_mairie"]
+        presents = {s["nom"]: s["present"] for s in d["secrets"]}
+        self.assertTrue(presents["SUNU_MAIRIE_SUPABASE_ANON_KEY"])
+        self.assertFalse(presents["SUNU_MAIRIE_URL"])
+        self.assertEqual(d["supabase"]["statut"], "injoignable")
+        self.assertEqual(len(d["manque"]), 3)

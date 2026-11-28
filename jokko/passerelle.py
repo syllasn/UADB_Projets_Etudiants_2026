@@ -73,6 +73,52 @@ def health():
     return {"statut": "ok", "modules": _modes()}
 
 
+# Secrets attendus par module : seule leur PRÉSENCE est renvoyée, jamais leur valeur.
+SECRETS = {
+    "sunu_mairie": {
+        "SUNU_MAIRIE_SUPABASE_URL": "adresse du projet Supabase",
+        "SUNU_MAIRIE_SUPABASE_ANON_KEY": "clé publique Supabase",
+        "SUNU_MAIRIE_URL": "adresse du serveur SUNU-MAIRIE",
+        "SUNU_MAIRIE_EMAIL": "compte citoyen de test (e-mail)",
+        "SUNU_MAIRIE_MOT_DE_PASSE": "compte citoyen de test (mot de passe)",
+    },
+}
+
+
+def _verifier_supabase(url: str, cle: str) -> dict:
+    """Supabase accepte-t-il cette adresse et cette clé ? (GET /auth/v1/settings, sans compte)"""
+    import json
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url.rstrip("/") + "/auth/v1/settings", headers={"apikey": cle})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            rep = json.load(r)
+        return {"statut": "ok", "connexion_email": bool(rep.get("external", {}).get("email"))}
+    except urllib.error.HTTPError as e:
+        motif = "clé refusée" if e.code in (401, 403) else f"réponse {e.code}"
+        return {"statut": "refus", "detail": motif}
+    except Exception as e:  # réseau, adresse invalide
+        return {"statut": "injoignable", "detail": type(e).__name__}
+
+
+@app.get("/v1/diagnostic")
+def diagnostic():
+    """État de la configuration, sans aucune valeur secrète."""
+    resultat = {}
+    for module, attendus in SECRETS.items():
+        presents = {nom: bool(os.environ.get(nom, "").strip()) for nom in attendus}
+        bloc = {"secrets": [{"nom": n, "role": r, "present": presents[n]} for n, r in attendus.items()],
+                "mode": _modes().get(module)}
+        if module == "sunu_mairie" and presents["SUNU_MAIRIE_SUPABASE_URL"] and presents["SUNU_MAIRIE_SUPABASE_ANON_KEY"]:
+            bloc["supabase"] = _verifier_supabase(os.environ["SUNU_MAIRIE_SUPABASE_URL"].strip(),
+                                                  os.environ["SUNU_MAIRIE_SUPABASE_ANON_KEY"].strip())
+        manquants = [r for n, r in attendus.items() if not presents[n]]
+        bloc["manque"] = manquants
+        resultat[module] = bloc
+    return resultat
+
+
 @app.get("/v1/catalogue")
 def catalogue():
     return registre.catalogue()

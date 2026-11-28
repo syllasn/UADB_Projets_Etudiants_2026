@@ -76,6 +76,13 @@
     </div>
   </section>
 
+  <section class="carte" id="carte-diagnostic">
+    <h2 style="font-size:17px;font-weight:600;margin:0 0 4px">Configuration de SUNU-MAIRIE (Cissé)</h2>
+    <p class="etat" style="margin:0 0 10px">Secrets Codespaces reçus par la plateforme. Aucune valeur n'est affichée.</p>
+    <div id="diagnostic" class="etat">Vérification…</div>
+    <div class="boutons"><button id="diagnostic-relancer" type="button">Revérifier</button></div>
+  </section>
+
   <section class="carte" id="carte-cours">
     <h2 style="font-size:17px;font-weight:600;margin:0 0 4px">Cours de la chaîne éducation</h2>
     <p class="etat" style="margin:0 0 12px">Le chatbot répond uniquement à partir du cours choisi. Formats : .md, .txt, .pdf, .docx (2 Mo max).</p>
@@ -301,8 +308,41 @@ $("cours-retirer").addEventListener("click", async () => {
   etatCours("Cours retiré."); $("cours-apercu-bloc").hidden = true; await chargerCours("");
 });
 
+// --- Diagnostic de configuration ---
+async function diagnostiquer() {
+  const zone = $("diagnostic"); zone.textContent = "Vérification…";
+  try {
+    const d = (await fetch("v1/diagnostic").then(r => r.json())).sunu_mairie;
+    zone.innerHTML = "";
+    const liste = document.createElement("ul"); liste.style.cssText = "margin:0;padding-left:18px;line-height:1.9";
+    d.secrets.forEach(s => {
+      const li = document.createElement("li");
+      li.textContent = `${s.present ? "✓" : "✗"} ${s.nom} — ${s.role}`;
+      li.style.color = s.present ? "var(--accent)" : "var(--doux)";
+      liste.appendChild(li);
+    });
+    zone.appendChild(liste);
+    const bilan = document.createElement("p"); bilan.style.margin = "10px 0 0";
+    if (d.supabase) {
+      const sb = d.supabase;
+      bilan.textContent = sb.statut === "ok"
+        ? `Supabase : connexion OK (connexion par e-mail ${sb.connexion_email ? "activée" : "désactivée"}).`
+        : `Supabase : ${sb.statut} — ${sb.detail}.`;
+      bilan.style.color = sb.statut === "ok" ? "var(--accent)" : "var(--erreur)";
+      zone.appendChild(bilan);
+    }
+    const etat = document.createElement("p"); etat.style.margin = "6px 0 0";
+    etat.textContent = d.manque.length
+      ? `Module en ${d.mode} : il manque ${d.manque.join(", ")}.`
+      : `Module en mode ${d.mode}.`;
+    zone.appendChild(etat);
+  } catch (e) { zone.textContent = "Diagnostic indisponible : " + e.message; zone.classList.add("erreur"); }
+}
+$("diagnostic-relancer").addEventListener("click", diagnostiquer);
+
 charger();
 chargerCours();
+diagnostiquer();
 </script>
 </body>
 </html>
