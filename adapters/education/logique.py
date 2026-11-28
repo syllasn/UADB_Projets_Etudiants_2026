@@ -101,10 +101,16 @@ def nettoyer_contexte(ctx: str, max_len: int = 250) -> str:
     return "\n".join(resultat).strip()
 
 
-def est_pertinent(question: str, ctx: str) -> bool:
+def est_pertinent(question: str, ctx: str, corriger_elision: bool = False) -> bool:
+    """corriger_elision=False : comportement d'origine (défaut : « l'aube » -> « laube »).
+    corriger_elision=True  : variante proposée, qui coupe aux apostrophes au lieu de les coller
+                             (« l'aube » -> « l », « aube »). Sert à mesurer l'effet du défaut."""
     if not ctx:
         return False
-    mots = {m for m in re.split(r"\s+", re.sub(r"[?!.,;:\-\(\)''`]", "", question.lower()))
+    q = question.lower()
+    if corriger_elision:
+        q = re.sub(r"['’`]", " ", q)
+    mots = {m for m in re.split(r"\s+", re.sub(r"[?!.,;:\-\(\)''`]", "", q))
             if len(m) > 3 and m not in _STOP_PERTINENCE}
     if not mots:
         return True
@@ -152,10 +158,10 @@ def nettoyer_reponse(reponse: str) -> str:
     return r.strip()
 
 
-def preparer(question: str, cours: str) -> tuple[str, str]:
+def preparer(question: str, cours: str, corriger_elision: bool = False) -> tuple[str, str]:
     """Chaîne complète avant le modèle : (prompt, contexte retenu), comme genererReponse."""
     q = question.strip()
     contexte = extraire_contexte(cours, q)
     ctx = "" if contexte == HORS_PROGRAMME else nettoyer_contexte(contexte)
-    ctx = ctx if est_pertinent(q, ctx) else ""
+    ctx = ctx if est_pertinent(q, ctx, corriger_elision) else ""
     return construire_prompt(q, ctx), ctx

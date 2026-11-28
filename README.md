@@ -12,7 +12,7 @@ Ce dépôt rassemble les huit applications de l'équipe sans les modifier. Il pe
 | `sante` | Fawade Boye | `diagnose` | Dépôt attendu |
 | `route` | Alioune Sene | `risk`, `alerte` | Dépôt attendu |
 | `education` | Ousmane Diallo | `repondre` (chatbot CE1, cours + modèle GGUF affiné) | **Branché** ; logique transposée et testée, modèle à valider en Codespaces |
-| `frugal` | Ousmane Diallo | `benchmark` | À construire à partir de son écran de mesure |
+| `frugal` | Ousmane Diallo | `benchmark` (exactitude, latence, tokens/s, mémoire d'un modèle GGUF) | **Branché** |
 | `ddos` | Fatou Mbengue | `classer_flux` ; tourne **à côté** de la plateforme | **Branché**, vrai modèle XGBoost (93,3 %) |
 
 Les modules « dépôt attendu » répondent en mode simulation (`JOKKO_SIMULATION=1`).
@@ -155,6 +155,29 @@ décodage glouton, 80 tokens), et la même logique avant/après le modèle, tran
 Dart dans `adapters/education/logique.py`. Le modèle répond en français.
 `scripts/preparer_modele_education.py` télécharge le modèle depuis son dépôt Hugging Face
 et vérifie son empreinte SHA-256 si `EDUCATION_MODELE_SHA256` est défini.
+
+## Évaluation et mesure frugale
+
+```bash
+python -m evaluation.education                                   # recherche seule, sans modèle
+python -m evaluation.education --modele .jokko/modeles/education/<fichier>.gguf
+python -m evaluation.education --modele a.gguf --modele b.gguf   # comparer deux modèles
+```
+
+Les 60 questions des QCM CE1 d'Ousmane Diallo passent dans la chaîne éducation, avec les
+réglages de son application. Le rapport (`evaluation/resultats/*.md` et `.csv`) donne :
+l'alignement entre QCM et cours, la qualité de la recherche, puis pour chaque modèle
+l'exactitude, la latence médiane et p90, les tokens/s, la mémoire et le temps de chargement.
+La même mesure est disponible comme opération réutilisable : `frugal.benchmark`.
+
+Constat au 28/11/2026 (commit 79bdd90 de son dépôt) : la bonne réponse n'est présente,
+telle quelle, dans le cours que pour 65 % des questions de ses QCM ; quand elle l'est, la
+recherche transmet le bon passage dans 74 % des cas.
+
+## Tests automatiques
+
+À chaque demande de fusion, GitHub lance les tests, vérifie les pipelines et publie
+l'évaluation de la recherche dans le résumé de l'exécution (onglet Actions).
 
 ## Protection DDoS
 
