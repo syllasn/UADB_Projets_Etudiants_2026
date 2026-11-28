@@ -1,0 +1,13 @@
+{
+  "schema": "requete/v1",
+  "langue": "fra",
+  "source": "terminal",
+  "payload": {
+    "canal": "texte",
+    "texte": "Qu'est-ce que le crépuscule ?",
+    "audio": null,
+    "capteurs": null,
+    "localisation": null,
+    "domaine_suggere": null
+  }
+}

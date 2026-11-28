@@ -91,6 +91,14 @@ class TestAdaptateur(unittest.TestCase):
         self.assertEqual(sortie.payload["texte"], "L'aube est juste avant le lever du soleil.")
         self.assertEqual(sortie.payload["mesures"]["tokens"], 14)
 
+    def test_question_tapee_arrive_telle_quelle_au_modele(self):
+        p = Pipeline.depuis_fichier(RACINE / "pipelines/education.yaml", Registry())
+        msg = Envelope(schema="requete/v1", langue="fra", source="test",
+                       payload={"canal": "texte", "texte": "Qu'est-ce que le crépuscule ?"})
+        final, sorties = p.executer(msg)
+        self.assertEqual(sorties["transcription"].payload["texte"], "Qu'est-ce que le crépuscule ?")
+        self.assertIn("crépuscule", final.payload["sources"][0]["extrait"].lower())
+
     def test_pipeline_education_en_simulation(self):
         p = Pipeline.depuis_fichier(RACINE / "pipelines/education.yaml", Registry())
         msg = Envelope(schema="requete/v1", langue="fra", source="test",

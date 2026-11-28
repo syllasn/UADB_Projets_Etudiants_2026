@@ -22,6 +22,11 @@ class Adapter(_Base):
 
     @operation("requete/v1", "transcription/v1")
     def transcrire(self, msg: Envelope, **params) -> Envelope:
+        saisi = self.texte_saisi(msg)
+        if saisi:
+            return msg.suite("transcription/v1", {
+                "texte": saisi, "langue_detectee": msg.langue, "confiance": 1.0,
+                "duree_audio_s": None, "modele": "saisie clavier"}, source=self.nom)
         if not self.simulation:
             self.a_brancher("la transcription wolof/français")
         return msg.suite("transcription/v1", {
