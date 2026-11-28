@@ -26,8 +26,10 @@ micro, on choisit la chaîne et la langue, et on voit chaque module traversé av
 d'entendre la réponse.
 
 - La voix pulaar de Cissé tourne pour de vrai (Spaces publics, aucun secret requis).
-- SUNU-MAIRIE devient réel si les secrets Codespaces `SUNU_MAIRIE_URL` et
-  `SUNU_MAIRIE_JETON` sont définis (GitHub → Settings → Codespaces → Secrets).
+- SUNU-MAIRIE devient réel si ces secrets Codespaces sont définis
+  (GitHub → Settings → Codespaces → Secrets, dépôt `UADB_Projets_Etudiants_2026`) :
+  `SUNU_MAIRIE_URL`, `SUNU_MAIRIE_SUPABASE_URL`, `SUNU_MAIRIE_SUPABASE_ANON_KEY`,
+  `SUNU_MAIRIE_EMAIL`, `SUNU_MAIRIE_MOT_DE_PASSE` (compte citoyen de test).
 - Les autres modules restent en simulation tant que leur dépôt n'est pas branché ;
   la page affiche l'état de chacun.
 - L'adresse de la page est privée par défaut : seul le compte GitHub qui a lancé

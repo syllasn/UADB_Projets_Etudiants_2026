@@ -34,6 +34,11 @@ class FauxServeur(BaseHTTPRequestHandler):
             rep, type_ = json.dumps({"success": True, "transcription": "Mi yiɗi heɓde ndeftaare jibineede"}), "application/json"
         elif self.path == "/tts":
             rep, type_ = "RIFF....WAVEfaux", "audio/wav"
+        elif self.path.startswith("/auth/v1/token"):
+            identifiants = json.loads(corps)
+            if self.headers.get("apikey") != "anon-test" or identifiants.get("password") != "mdp-test":
+                self.send_response(400); self.end_headers(); return
+            rep, type_ = json.dumps({"access_token": "jeton-test", "expires_in": 3600}), "application/json"
         elif self.path == "/chat":
             if self.headers.get("Authorization") != "Bearer jeton-test":
                 self.send_response(401); self.end_headers(); return
@@ -54,7 +59,9 @@ class TestContratsCisse(unittest.TestCase):
         threading.Thread(target=cls.serveur.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{cls.serveur.server_port}"
         cls.env = {"JOKKO_SIMULATION": "0", "ASR_PULAAR_URL": url, "TTS_PULAAR_URL": url,
-                   "TTS_PULAAR_API_KEY": "cle-test", "SUNU_MAIRIE_URL": url, "SUNU_MAIRIE_JETON": "jeton-test"}
+                   "TTS_PULAAR_API_KEY": "cle-test", "SUNU_MAIRIE_URL": url,
+                   "SUNU_MAIRIE_SUPABASE_URL": url, "SUNU_MAIRIE_SUPABASE_ANON_KEY": "anon-test",
+                   "SUNU_MAIRIE_EMAIL": "citoyen.test@example.org", "SUNU_MAIRIE_MOT_DE_PASSE": "mdp-test"}
         cls.ancien = {k: os.environ.get(k) for k in cls.env}
         os.environ.update(cls.env)
 
@@ -92,6 +99,8 @@ class TestContratsCisse(unittest.TestCase):
         self.assertEqual(final.payload["texte"], "Ndeftaare jibineede ina naamnoo e meeri.")
         self.assertTrue(final.payload["audio"]["donnees_base64"])
         self.assertEqual(json.loads(recu["/chat"]["corps"])["message"], "Mi yiɗi heɓde ndeftaare jibineede")
+        self.assertEqual(json.loads(recu["/auth/v1/token?grant_type=password"]["corps"])["email"],
+                         "citoyen.test@example.org")
 
 
 if __name__ == "__main__":
