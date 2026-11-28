@@ -35,6 +35,9 @@ etapes:
         - utilise: sante.diagnose
           entree: depart
         - utilise: rag.rediger
+      education:
+        - utilise: education.repondre
+          entree: transcription
     sinon:
       - utilise: rag.query
 

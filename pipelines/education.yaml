@@ -1,0 +1,12 @@
+# Chaîne éducation (Ousmane Diallo) : un élève de CE1 pose une question à la voix,
+# le chatbot répond à partir du cours, en une phrase courte, en français.
+# Le modèle est affiné sur le programme en français : la question est transcrite
+# par le voicebot (wolof ou français) ; la réponse est dite en français.
+nom: education
+etapes:
+  - id: transcription
+    utilise: voicebot.transcrire
+  - id: reponse
+    utilise: education.repondre
+  - id: voix
+    utilise: voicebot.vocaliser

@@ -4,3 +4,7 @@
 [submodule "modules/ddos/upstream"]
 	path = modules/ddos/upstream
 	url = https://github.com/faty-mbengue/ddos-monitor-system
+[submodule "modules/education/upstream"]
+	path = modules/education/upstream
+	url = https://github.com/ousmanediallo902/chatbot-educatif-mobile
+	shallow = true
