@@ -16,6 +16,25 @@ Ce dépôt rassemble les huit applications de l'équipe sans les modifier. Il pe
 
 Les modules « dépôt attendu » répondent en mode simulation (`JOKKO_SIMULATION=1`).
 
+## Tester dans le navigateur
+
+[![Ouvrir dans GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/syllasn/UADB_Projets_Etudiants_2026)
+
+Le lien ouvre un environnement complet : les dépendances s'installent, la passerelle
+démarre et la **page de test** s'ouvre (port 8000). On y enregistre une question au
+micro, on choisit la chaîne et la langue, et on voit chaque module traversé avant
+d'entendre la réponse.
+
+- La voix pulaar de Cissé tourne pour de vrai (Spaces publics, aucun secret requis).
+- SUNU-MAIRIE devient réel si les secrets Codespaces `SUNU_MAIRIE_URL` et
+  `SUNU_MAIRIE_JETON` sont définis (GitHub → Settings → Codespaces → Secrets).
+- Les autres modules restent en simulation tant que leur dépôt n'est pas branché ;
+  la page affiche l'état de chacun.
+- L'adresse de la page est privée par défaut : seul le compte GitHub qui a lancé
+  l'environnement peut l'ouvrir.
+
+En local : `bash scripts/lancer_passerelle.sh`, puis http://localhost:8000.
+
 ## Principe
 
 ```text

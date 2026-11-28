@@ -1,0 +1,14 @@
+{
+  "name": "JOKKO-IA",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "git submodule update --init && pip install -r requirements.txt",
+  "postAttachCommand": { "passerelle": "bash scripts/lancer_passerelle.sh" },
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Page de test JOKKO-IA", "onAutoForward": "openBrowser" }
+  },
+  "containerEnv": {
+    "JOKKO_SIMULATION": "1",
+    "JOKKO_PRECHAUFFER": "1"
+  }
+}

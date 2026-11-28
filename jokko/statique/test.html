@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOKKO-IA · page de test</title>
+<style>
+  :root { --fond:#f6f5f1; --carte:#fff; --texte:#1f1e1b; --doux:#6b6a64; --ligne:#e3e1d9; --accent:#0f6e56; --accent-clair:#e1f5ee; --erreur:#a32d2d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fond); color:var(--texte); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:24px; font-weight:600; margin:0 0 4px; }
+  .sous { color:var(--doux); margin:0 0 20px; }
+  .carte { background:var(--carte); border:1px solid var(--ligne); border-radius:12px; padding:18px; margin-bottom:16px; }
+  label { display:block; font-size:14px; color:var(--doux); margin-bottom:6px; }
+  .ligne { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  select, input[type=file] { width:100%; padding:9px 10px; border:1px solid var(--ligne); border-radius:8px; font:inherit; background:#fff; }
+  .boutons { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  button { font:inherit; padding:10px 16px; border-radius:8px; border:1px solid var(--accent); background:#fff; color:var(--accent); cursor:pointer; }
+  button.plein { background:var(--accent); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.enreg { background:var(--erreur); border-color:var(--erreur); color:#fff; }
+  .etat { font-size:14px; color:var(--doux); }
+  .erreur { color:var(--erreur); }
+  .pastilles { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .pastille { font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--ligne); color:var(--doux); }
+  .pastille.reel { border-color:var(--accent); color:var(--accent); background:var(--accent-clair); }
+  .trace { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:14px; }
+  .trace span.m { padding:3px 9px; border-radius:6px; background:var(--accent-clair); color:var(--accent); }
+  .reponse { font-size:18px; margin:6px 0 10px; }
+  .bloc { margin-top:12px; }
+  .bloc h3 { font-size:14px; font-weight:600; color:var(--doux); margin:0 0 4px; }
+  details { margin-top:12px; }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:var(--fond); padding:10px; border-radius:8px; max-height:360px; overflow:auto; }
+  audio { width:100%; margin-top:6px; }
+  @media (max-width:560px){ .ligne { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>JOKKO-IA · page de test</h1>
+  <p class="sous">Posez une question à la voix ; la page affiche chaque module traversé et fait entendre la réponse.</p>
+
+  <section class="carte">
+    <div class="ligne">
+      <div>
+        <label for="pipeline">Chaîne</label>
+        <select id="pipeline"></select>
+      </div>
+      <div>
+        <label for="langue">Langue de l'usager</label>
+        <select id="langue">
+          <option value="fuc">Pulaar</option>
+          <option value="wol">Wolof</option>
+          <option value="fra">Français</option>
+        </select>
+      </div>
+    </div>
+    <div class="boutons">
+      <button id="micro" class="plein" type="button">Enregistrer au micro</button>
+      <span class="etat">ou</span>
+      <input id="fichier" type="file" accept="audio/wav,audio/*" style="max-width:260px">
+    </div>
+    <div class="boutons">
+      <button id="envoyer" type="button" disabled>Envoyer</button>
+      <span id="etat" class="etat">Aucun audio pour l'instant.</span>
+    </div>
+    <audio id="ecoute-question" controls hidden></audio>
+    <div class="bloc">
+      <h3>Modules</h3>
+      <div id="modes" class="pastilles"></div>
+    </div>
+  </section>
+
+  <section id="resultat" class="carte" hidden>
+    <div class="bloc"><h3>Parcours</h3><div id="trace" class="trace"></div></div>
+    <div class="bloc"><h3>Transcription</h3><div id="transcription"></div></div>
+    <div class="bloc"><h3>Réponse</h3><div id="reponse" class="reponse"></div><audio id="ecoute-reponse" controls hidden></audio></div>
+    <div id="duree" class="etat"></div>
+    <details><summary>Détail des étapes (JSON)</summary><pre id="brut"></pre></details>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let audioBase64 = null;
+let enregistreur = null, morceaux = [];
+
+function etat(texte, erreur = false) { const e = $("etat"); e.textContent = texte; e.classList.toggle("erreur", erreur); }
+
+async function charger() {
+  try {
+    const [pipes, sante] = await Promise.all([fetch("v1/pipelines").then(r => r.json()), fetch("health").then(r => r.json())]);
+    const sel = $("pipeline");
+    pipes.filter(p => !p.a_cote).forEach(p => {
+      const o = document.createElement("option"); o.value = p.nom; o.textContent = p.nom.replaceAll("_", " ");
+      if (p.nom === "services_publics") o.selected = true; sel.appendChild(o);
+    });
+    const modes = $("modes");
+    Object.entries(sante.modules).forEach(([nom, mode]) => {
+      const s = document.createElement("span"); s.className = "pastille" + (mode === "réel" ? " reel" : "");
+      s.textContent = `${nom} · ${mode}`; modes.appendChild(s);
+    });
+  } catch (e) { etat("Passerelle injoignable : " + e.message, true); }
+}
+
+// --- Conversion en WAV 16 kHz mono, format attendu par l'ASR pulaar ---
+async function versWav16k(blob) {
+  const brut = await blob.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const decode = await ctx.decodeAudioData(brut);
+  const hors = new OfflineAudioContext(1, Math.ceil(decode.duration * 16000), 16000);
+  const src = hors.createBufferSource(); src.buffer = decode; src.connect(hors.destination); src.start();
+  const rendu = await hors.startRendering();
+  const pcm = rendu.getChannelData(0);
+  const tampon = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(tampon);
+  const ecrire = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ecrire(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); ecrire(8, "WAVE"); ecrire(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true);
+  v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ecrire(36, "data");
+  v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) { const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  ctx.close();
+  return new Blob([tampon], { type: "audio/wav" });
+}
+
+function enBase64(blob) {
+  return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = ko; r.readAsDataURL(blob); });
+}
+
+async function preparer(blob, origine) {
+  try {
+    etat("Conversion en WAV 16 kHz…");
+    const wav = await versWav16k(blob);
+    audioBase64 = await enBase64(wav);
+    const q = $("ecoute-question"); q.src = URL.createObjectURL(wav); q.hidden = false;
+    $("envoyer").disabled = false;
+    etat(`${origine} prêt (${(wav.size / 1024).toFixed(0)} Ko).`);
+  } catch (e) { etat("Audio illisible : " + e.message, true); }
+}
+
+$("micro").addEventListener("click", async () => {
+  if (enregistreur && enregistreur.state === "recording") { enregistreur.stop(); return; }
+  try {
+    const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    morceaux = []; enregistreur = new MediaRecorder(flux);
+    enregistreur.ondataavailable = (e) => morceaux.push(e.data);
+    enregistreur.onstop = () => {
+      flux.getTracks().forEach(t => t.stop());
+      $("micro").textContent = "Enregistrer au micro"; $("micro").classList.remove("enreg");
+      preparer(new Blob(morceaux, { type: enregistreur.mimeType }), "Enregistrement");
+    };
+    enregistreur.start();
+    $("micro").textContent = "Arrêter"; $("micro").classList.add("enreg");
+    etat("Enregistrement… parlez, puis cliquez sur Arrêter.");
+  } catch (e) { etat("Micro refusé ou indisponible : " + e.message, true); }
+});
+
+$("fichier").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) preparer(f, "Fichier"); });
+
+$("envoyer").addEventListener("click", async () => {
+  if (!audioBase64) { etat("Enregistrez ou choisissez un audio d'abord.", true); return; }
+  const nom = $("pipeline").value;
+  const corps = { schema: "requete/v1", langue: $("langue").value, source: "page-de-test",
+    payload: { canal: "voix", texte: null, audio: { format: "wav", frequence_hz: 16000, donnees_base64: audioBase64 },
+               capteurs: null, localisation: null, domaine_suggere: null } };
+  $("envoyer").disabled = true;
+  etat("Traitement… le premier appel peut prendre jusqu'à une minute (les modèles vocaux se réveillent).");
+  try {
+    const rep = await fetch("v1/pipelines/" + nom, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    const json = await rep.json();
+    if (!rep.ok) { const e = json.erreur || {}; etat(`Erreur ${rep.status} · ${e.code || ""} : ${e.message || JSON.stringify(json)}`, true); return; }
+    afficher(json); etat("Terminé.");
+  } catch (e) { etat("Échec de l'appel : " + e.message, true); }
+  finally { $("envoyer").disabled = false; }
+});
+
+function afficher(r) {
+  $("resultat").hidden = false;
+  const trace = $("trace"); trace.innerHTML = "";
+  r.trace.forEach((m, i) => {
+    if (i) trace.append(" → ");
+    const s = document.createElement("span"); s.className = "m"; s.textContent = m; trace.appendChild(s);
+  });
+  const transcrite = Object.values(r.etapes).find(e => e.schema === "transcription/v1");
+  $("transcription").textContent = transcrite ? transcrite.payload.texte : "—";
+  const p = r.final.payload || {};
+  $("reponse").textContent = p.texte || p.message || "—";
+  const a = $("ecoute-reponse");
+  const b64 = p.audio && p.audio.donnees_base64;
+  if (b64 && b64.length > 200) { a.src = "data:audio/wav;base64," + b64; a.hidden = false; } else { a.hidden = true; }
+  $("duree").textContent = `Durée : ${(r.duree_ms / 1000).toFixed(1)} s`;
+  const copie = JSON.parse(JSON.stringify(r));
+  if (copie.final.payload && copie.final.payload.audio && copie.final.payload.audio.donnees_base64)
+    copie.final.payload.audio.donnees_base64 = "<audio>";
+  $("brut").textContent = JSON.stringify(copie, null, 2);
+}
+
+charger();
+</script>
+</body>
+</html>
