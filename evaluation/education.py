@@ -15,6 +15,7 @@ Deux niveaux, sur les 60 questions des QCM de son dépôt (histoire, géographie
     python -m evaluation.education                       # recherche seule
     python -m evaluation.education --modele a.gguf --modele b.gguf
     python -m evaluation.education --modele a.gguf --corriger-elision
+    python -m evaluation.education --cours complement.md            # cours ajouté à celui de Diallo
 
 Résultats : evaluation/resultats/<date>_education.md (+ .csv détaillé).
 L'exactitude « contient la bonne option » est une mesure automatique approchée :
@@ -200,11 +201,19 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--modele", action="append", default=[], help="fichier .gguf (répétable)")
     p.add_argument("--corriger-elision", action="store_true", help="modèles évalués avec la correction des apostrophes")
+    p.add_argument("--cours", action="append", default=[],
+                   help="fichier de cours (.md/.txt/.pdf/.docx) ajouté au cours de Diallo (répétable)")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--sortie", default=str(RACINE / "evaluation/resultats"))
     a = p.parse_args(argv)
 
     cours, questions = COURS.read_text(encoding="utf-8"), charger_questions()
+    if a.cours:
+        from jokko import cours as bibliotheque
+        for f in a.cours:
+            chemin = Path(f)
+            cours += "\n\n" + bibliotheque.structurer(
+                bibliotheque.extraire_texte(chemin.name, chemin.read_bytes()), chemin.stem)
     recherche_orig = evaluer_recherche(questions, cours, False)
     recherche_corr = evaluer_recherche(questions, cours, True)
     recherche = {"Code d'origine": resume_recherche(recherche_orig),

@@ -27,7 +27,7 @@
   .pastille.reel { border-color:var(--accent); color:var(--accent); background:var(--accent-clair); }
   .trace { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:14px; }
   .trace span.m { padding:3px 9px; border-radius:6px; background:var(--accent-clair); color:var(--accent); }
-  .reponse { font-size:18px; margin:6px 0 10px; }
+  .reponse { font-size:18px; margin:6px 0 10px; white-space:pre-line; }
   .bloc { margin-top:12px; }
   .bloc h3 { font-size:14px; font-weight:600; color:var(--doux); margin:0 0 4px; }
   details { margin-top:12px; }
@@ -73,6 +73,38 @@
     <div class="bloc">
       <h3>Modules</h3>
       <div id="modes" class="pastilles"></div>
+    </div>
+  </section>
+
+  <section class="carte" id="carte-cours">
+    <h2 style="font-size:17px;font-weight:600;margin:0 0 4px">Cours de la chaîne éducation</h2>
+    <p class="etat" style="margin:0 0 12px">Le chatbot répond uniquement à partir du cours choisi. Formats : .md, .txt, .pdf, .docx (2 Mo max).</p>
+    <div class="ligne">
+      <div>
+        <label for="cours-choisi">Cours utilisé</label>
+        <select id="cours-choisi"><option value="">Cours CE1 d'Ousmane Diallo (par défaut)</option></select>
+      </div>
+      <div>
+        <label for="cours-mode">Avec le cours choisi</label>
+        <select id="cours-mode">
+          <option value="remplacer">Utiliser ce cours seul</option>
+          <option value="ajouter">L'ajouter au cours de Diallo</option>
+        </select>
+      </div>
+    </div>
+    <div class="bloc">
+      <label for="cours-fichier">Envoyer un nouveau cours</label>
+      <input id="cours-fichier" type="file" accept=".md,.markdown,.txt,.pdf,.docx">
+      <div class="ligne" style="margin-top:10px">
+        <input id="cours-titre" type="text" placeholder="Titre (ex. Les cours d'eau)" style="padding:9px 10px;border:1px solid var(--ligne);border-radius:8px;font:inherit">
+        <input id="cours-matiere" type="text" placeholder="Matière (ex. Géographie)" style="padding:9px 10px;border:1px solid var(--ligne);border-radius:8px;font:inherit">
+      </div>
+      <div class="boutons">
+        <button id="cours-envoyer" type="button" disabled>Envoyer le cours</button>
+        <button id="cours-retirer" type="button" disabled>Retirer le cours choisi</button>
+        <span id="cours-etat" class="etat"></span>
+      </div>
+      <details id="cours-apercu-bloc" hidden><summary>Aperçu du cours converti</summary><pre id="cours-apercu"></pre></details>
     </div>
   </section>
 
@@ -174,7 +206,9 @@ $("envoyer").addEventListener("click", async () => {
     ? { canal: "texte", texte, audio: null, capteurs: null, localisation: null, domaine_suggere: null }
     : { canal: "voix", texte: null, audio: { format: "wav", frequence_hz: 16000, donnees_base64: audioBase64 },
         capteurs: null, localisation: null, domaine_suggere: null };
-  const corps = { schema: "requete/v1", langue: $("langue").value, source: "page-de-test", payload };
+  const options = {};
+  if ($("cours-choisi").value) { options.cours_id = $("cours-choisi").value; options.cours_mode = $("cours-mode").value; }
+  const corps = { schema: "requete/v1", langue: $("langue").value, source: "page-de-test", payload, options };
   $("envoyer").disabled = true;
   etat("Traitement… le premier appel peut prendre jusqu'à une minute (les modèles vocaux se réveillent).");
   try {
@@ -200,6 +234,8 @@ function afficher(r) {
   const a = $("ecoute-reponse");
   const b64 = p.audio && p.audio.donnees_base64;
   if (b64 && b64.length > 200) { a.src = "data:audio/wav;base64," + b64; a.hidden = false; } else { a.hidden = true; }
+  const src = (p.sources || [])[0];
+  if (src && src.type === "cours") $("reponse").textContent += `\n— d'après : ${src.titre}`;
   const m = p.mesures || {};
   const detail = m.latence_s ? ` · modèle : ${m.latence_s} s, ${m.tokens} tokens (${m.tokens_par_s ?? "?"} tokens/s)` : "";
   $("duree").textContent = `Durée : ${(r.duree_ms / 1000).toFixed(1)} s${detail}`;
@@ -209,7 +245,64 @@ function afficher(r) {
   $("brut").textContent = JSON.stringify(copie, null, 2);
 }
 
+// --- Cours ---
+function etatCours(texte, erreur = false) { const e = $("cours-etat"); e.textContent = texte; e.classList.toggle("erreur", erreur); }
+
+async function chargerCours(selection = null) {
+  try {
+    const liste = await fetch("v1/cours").then(r => r.json());
+    const sel = $("cours-choisi"), garde = selection ?? sel.value;
+    sel.length = 1;
+    liste.forEach(c => {
+      const o = document.createElement("option"); o.value = c.id;
+      o.textContent = `${c.titre}${c.matiere ? " · " + c.matiere : ""} (${c.sections} sections)`;
+      sel.appendChild(o);
+    });
+    sel.value = [...sel.options].some(o => o.value === garde) ? garde : "";
+    $("cours-retirer").disabled = !sel.value;
+  } catch (e) { etatCours("Liste des cours indisponible : " + e.message, true); }
+}
+
+// Le modèle éducatif répond en français : on aligne la langue quand on choisit cette chaîne.
+$("pipeline").addEventListener("change", () => { if ($("pipeline").value === "education") $("langue").value = "fra"; });
+
+$("cours-choisi").addEventListener("change", () => { $("cours-retirer").disabled = !$("cours-choisi").value; });
+$("cours-fichier").addEventListener("change", (e) => {
+  const f = e.target.files[0]; $("cours-envoyer").disabled = !f;
+  if (f && !$("cours-titre").value) $("cours-titre").value = f.name.replace(/\.[^.]+$/, "");
+});
+
+$("cours-envoyer").addEventListener("click", async () => {
+  const f = $("cours-fichier").files[0];
+  if (!f) { etatCours("Choisissez un fichier.", true); return; }
+  const fd = new FormData();
+  fd.append("fichier", f); fd.append("titre", $("cours-titre").value); fd.append("matiere", $("cours-matiere").value);
+  $("cours-envoyer").disabled = true; etatCours("Envoi et conversion…");
+  try {
+    const rep = await fetch("v1/cours", { method: "POST", body: fd });
+    const json = await rep.json();
+    if (!rep.ok) { etatCours((json.erreur && json.erreur.message) || "Envoi refusé.", true); return; }
+    etatCours(`Cours « ${json.titre} » ajouté : ${json.sections} sections, ${json.caracteres} caractères.`);
+    $("cours-apercu").textContent = json.apercu + (json.caracteres > 600 ? "\n…" : "");
+    $("cours-apercu-bloc").hidden = false;
+    $("cours-fichier").value = ""; $("cours-titre").value = ""; $("cours-matiere").value = "";
+    await chargerCours(json.id);
+    const edu = [...$("pipeline").options].find(o => o.value === "education");
+    if (edu) { $("pipeline").value = "education"; $("langue").value = "fra"; }
+  } catch (e) { etatCours("Échec de l'envoi : " + e.message, true); }
+  finally { $("cours-envoyer").disabled = !$("cours-fichier").files[0]; }
+});
+
+$("cours-retirer").addEventListener("click", async () => {
+  const id = $("cours-choisi").value; if (!id) return;
+  const nom = $("cours-choisi").selectedOptions[0].textContent;
+  if (!confirm(`Retirer le cours « ${nom} » ?`)) return;
+  await fetch("v1/cours/" + id, { method: "DELETE" });
+  etatCours("Cours retiré."); $("cours-apercu-bloc").hidden = true; await chargerCours("");
+});
+
 charger();
+chargerCours();
 </script>
 </body>
 </html>

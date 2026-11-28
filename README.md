@@ -156,6 +156,25 @@ Dart dans `adapters/education/logique.py`. Le modèle répond en français.
 `scripts/preparer_modele_education.py` télécharge le modèle depuis son dépôt Hugging Face
 et vérifie son empreinte SHA-256 si `EDUCATION_MODELE_SHA256` est défini.
 
+## Envoyer un cours (chaîne éducation)
+
+Sur la page de test, section « Cours de la chaîne éducation » : un enseignant envoie un
+cours (.md, .txt, .pdf, .docx ; 2 Mo max), le choisit, puis pose ses questions. Le cours
+est converti en Markdown découpé en sections titrées, le format que la recherche d'Ousmane
+Diallo sait exploiter (mêmes champs que son modèle `Cours` : titre, matière, contenu, classe).
+
+- **Utiliser ce cours seul** : le chatbot ne répond qu'à partir du cours envoyé.
+- **L'ajouter au cours de Diallo** : les deux sont interrogés ensemble.
+
+API : `GET/POST /v1/cours`, `GET/DELETE /v1/cours/{id}` ; dans une requête,
+`"options": {"cours_id": "...", "cours_mode": "remplacer" | "ajouter"}`, transmis à toute la chaîne.
+Stockage : `JOKKO_DOSSIER_COURS` (défaut `.jokko/cours`, hors Git). Dans Codespaces, les cours
+disparaissent avec l'environnement.
+
+Limite constatée : la chaîne de Diallo ne transmet au modèle que **250 caractères** du cours.
+En mode « ajouter », une section du cours envoyé peut être évincée par des sections voisines du
+cours d'origine. `python -m evaluation.education --cours fichier.md` mesure l'effet d'un cours.
+
 ## Évaluation et mesure frugale
 
 ```bash
