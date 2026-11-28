@@ -8,6 +8,10 @@ Routes :
     GET  /v1/catalogue             opérations disponibles
     GET  /v1/pipelines             pipelines disponibles
     POST /v1/pipelines/{nom}       exécute un pipeline sur une enveloppe JSON
+    GET  /v1/cours                 cours envoyés (sans leur contenu)
+    POST /v1/cours                 envoyer un cours (.md, .txt, .pdf, .docx ; 2 Mo max)
+    GET  /v1/cours/{id}            un cours, avec son contenu converti
+    DELETE /v1/cours/{id}          retirer un cours
 
 Réglages (variables d'environnement) :
     JOKKO_SIMULATION=1             sorties factices par défaut
@@ -21,8 +25,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+
+from . import cours as bibliotheque
 
 from .envelope import Envelope
 from .module import ModuleError
@@ -75,6 +81,38 @@ def catalogue():
 @app.get("/v1/pipelines")
 def pipelines():
     return [{"nom": n, "a_cote": Pipeline.depuis_fichier(f, registre).autoriser_a_cote} for n, f in _pipelines().items()]
+
+
+@app.get("/v1/cours")
+def cours_liste():
+    return bibliotheque.lister()
+
+
+@app.post("/v1/cours")
+async def cours_envoyer(fichier: UploadFile = File(...), titre: str = Form(""), matiere: str = Form(""),
+                        classe_id: str = Form("")):
+    octets = await fichier.read(bibliotheque.TAILLE_MAX + 1)
+    try:
+        c = bibliotheque.ajouter(fichier.filename or "cours.txt", octets, titre, matiere, classe_id)
+    except bibliotheque.CoursInvalide as e:
+        return JSONResponse(status_code=400, content={"erreur": {"code": "COURS_INVALIDE", "message": str(e)}})
+    return {k: v for k, v in c.items() if k != "contenu"} | {"apercu": c["contenu"][:600]}
+
+
+@app.get("/v1/cours/{cours_id}")
+def cours_lire(cours_id: str):
+    try:
+        return bibliotheque.lire(cours_id)
+    except bibliotheque.CoursInvalide as e:
+        return JSONResponse(status_code=404, content={"erreur": {"code": "COURS_INTROUVABLE", "message": str(e)}})
+
+
+@app.delete("/v1/cours/{cours_id}")
+def cours_supprimer(cours_id: str):
+    try:
+        return {"supprime": bibliotheque.supprimer(cours_id)}
+    except bibliotheque.CoursInvalide as e:
+        return JSONResponse(status_code=400, content={"erreur": {"code": "COURS_INVALIDE", "message": str(e)}})
 
 
 @app.post("/v1/pipelines/{nom:path}")

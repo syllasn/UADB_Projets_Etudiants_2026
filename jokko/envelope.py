@@ -36,6 +36,7 @@ class Envelope:
     session_id: str | None = None
     timestamp: str = field(default_factory=_now)
     trace: list[str] = field(default_factory=list)  # modules traversés, pour le débogage
+    options: dict[str, Any] = field(default_factory=dict)  # choix de l'usager transmis à toute la chaîne (ex. cours_id)
 
     def __post_init__(self) -> None:
         if self.schema not in FORMATS:
@@ -53,6 +54,7 @@ class Envelope:
             request_id=self.request_id,
             session_id=self.session_id,
             trace=[*self.trace, source],
+            options=dict(self.options),
         )
 
     def get(self, chemin: str, defaut: Any = None) -> Any:
@@ -73,13 +75,14 @@ class Envelope:
             "langue": self.langue,
             "session_id": self.session_id,
             "trace": list(self.trace),
+            "options": dict(self.options),
             "payload": copy.deepcopy(self.payload),
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Envelope":
         champs = {k: data[k] for k in ("schema", "payload") if k in data}
-        for k in ("langue", "source", "request_id", "session_id", "timestamp", "trace"):
+        for k in ("langue", "source", "request_id", "session_id", "timestamp", "trace", "options"):
             if data.get(k) is not None:
                 champs[k] = data[k]
         return cls(**champs)

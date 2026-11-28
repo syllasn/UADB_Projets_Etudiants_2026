@@ -7,7 +7,10 @@ avec les mêmes réglages que son code natif (llama_bridge.cpp) :
 et la même logique avant/après le modèle (adapters/education/logique.py,
 transposée de rag_service.dart et ia_service.dart).
 
-Le cours vient de son dépôt : assets/cours/cours_complet.md.
+Le cours vient de son dépôt (assets/cours/cours_complet.md), ou d'un cours envoyé
+par un enseignant : options.cours_id dans la requête (voir jokko/cours.py).
+options.cours_mode = "remplacer" (défaut) n'utilise que le cours envoyé ;
+"ajouter" le combine au cours de Diallo.
 Le modèle : EDUCATION_MODELE_GGUF, préparé par scripts/preparer_modele_education.py.
 Le modèle répond en français (affiné sur le programme CE1 en français).
 """
@@ -17,6 +20,7 @@ from __future__ import annotations
 import time
 
 from jokko import Envelope, ModuleError, operation
+from jokko import cours as bibliotheque
 from adapters._base import Adapter as _Base
 from adapters.education import logique
 
@@ -46,13 +50,27 @@ class Adapter(_Base):
         self._llm = Llama(model_path=chemin, n_ctx=512, n_threads=int(self.config.get("threads", 4)),
                           n_threads_batch=int(self.config.get("threads", 4)), verbose=False)
 
+    def _cours_pour(self, msg: Envelope, params: dict) -> tuple[str, dict]:
+        """Texte du cours à interroger et sa description (source)."""
+        cours_id = params.get("cours_id") or (msg.options or {}).get("cours_id")
+        if not cours_id:
+            return self._cours, {"type": "cours", "id": "cours_complet", "titre": "Cours CE1 (Diallo)"}
+        try:
+            c = bibliotheque.lire(cours_id)
+        except bibliotheque.CoursInvalide as e:
+            raise ModuleError("COURS_INTROUVABLE", str(e), self.nom, msg.request_id)
+        mode = params.get("cours_mode") or (msg.options or {}).get("cours_mode", "remplacer")
+        texte = c["contenu"] if mode != "ajouter" else f"{self._cours}\n\n{c['contenu']}"
+        return texte, {"type": "cours", "id": c["id"], "titre": c["titre"], "mode": mode}
+
     @operation("transcription/v1", "reponse/v1")
     def repondre(self, msg: Envelope, **params) -> Envelope:
         question = ((msg.payload or {}).get("texte") or "").strip()
+        cours, source = self._cours_pour(msg, params)
         if not question:
             texte, ctx, mesures = "Pose une question.", "", {}
         else:
-            prompt, ctx = logique.preparer(question, self._cours)
+            prompt, ctx = logique.preparer(question, cours)
             if self.simulation:
                 texte, mesures = f"[SIMULATION] réponse tirée du cours : {ctx[:80] or 'hors programme'}", {}
             else:
@@ -67,6 +85,6 @@ class Adapter(_Base):
                            "tokens_par_s": round(n / duree, 1) if duree > 0 and n else None}
         return msg.suite("reponse/v1", {
             "texte": texte, "domaine": "education",
-            "sources": [{"type": "cours", "id": "cours_complet", "extrait": ctx}] if ctx else [],
+            "sources": [{**source, "extrait": ctx}] if ctx else [{**source, "extrait": ""}],
             "confiance": None, "audio": None, "questions_suivantes": [],
             "mesures": mesures}, source=self.nom, langue="fra")
