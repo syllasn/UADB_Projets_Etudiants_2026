@@ -26,8 +26,12 @@ class Adapter(Module):
 
     @property
     def simulation(self) -> bool:
+        """Ordre de priorité : config du module, puis JOKKO_MODULES_REELS, puis JOKKO_SIMULATION."""
         if "simulation" in self.config:
             return bool(self.config["simulation"])
+        reels = {m.strip() for m in os.environ.get("JOKKO_MODULES_REELS", "").split(",") if m.strip()}
+        if self.nom in reels:
+            return False
         return os.environ.get("JOKKO_SIMULATION", "1") == "1"
 
     def a_brancher(self, quoi: str):
