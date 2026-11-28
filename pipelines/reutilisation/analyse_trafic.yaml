@@ -1,0 +1,7 @@
+# Réutilisation du modèle de Fatou Mbengue hors de la plateforme :
+# classer un lot de flux réseau (ex. exporté par CICFlowMeter).
+nom: analyse_trafic
+autoriser_a_cote: true
+etapes:
+  - id: classement
+    utilise: ddos.classer_flux

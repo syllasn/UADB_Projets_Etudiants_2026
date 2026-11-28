@@ -1,8 +1,6 @@
 # Chaîne santé : symptômes décrits à la voix, orientation (jamais un diagnostic définitif).
 nom: sante
 etapes:
-  - id: filtre
-    utilise: firewall.inspecter
   - id: transcription
     selon: langue
     cas:
@@ -12,7 +10,7 @@ etapes:
       - utilise: voicebot.transcrire
   - id: orientation
     utilise: sante.diagnose
-    entree: filtre
+    entree: depart
   - id: reponse
     utilise: rag.rediger
   - id: voix

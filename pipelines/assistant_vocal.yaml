@@ -1,10 +1,9 @@
 # Assistant vocal complet : une question à la voix, dans l'une des trois langues,
-# aiguillée vers le bon domaine par le RAG, avec réponse vocale.
+# aiguillée par le RAG vers le bon domaine, avec réponse vocale.
+# La protection DDoS ne figure pas ici : elle tourne à côté de la plateforme
+# (deploiement/ddos-a-cote.md) et surveille tout le trafic entrant.
 nom: assistant_vocal
 etapes:
-  - id: filtre
-    utilise: firewall.inspecter
-
   - id: transcription
     selon: langue
     cas:
@@ -19,17 +18,23 @@ etapes:
   - id: reponse
     selon: payload.domaine
     cas:
+      services_publics:
+        - selon: langue
+          cas:
+            fuc:
+              - utilise: sunu_mairie.informer
+                entree: transcription
+          sinon:
+            - utilise: voicebot.dialogue
+              entree: depart
       agriculture:
         - utilise: mil.yield
-          entree: filtre          # le modèle de rendement lit la requête (localisation)
+          entree: depart
         - utilise: rag.rediger
       sante:
         - utilise: sante.diagnose
-          entree: filtre
+          entree: depart
         - utilise: rag.rediger
-      services_publics:
-        - utilise: voicebot.dialogue
-          entree: filtre
     sinon:
       - utilise: rag.query
 

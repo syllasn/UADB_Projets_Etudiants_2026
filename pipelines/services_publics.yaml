@@ -1,9 +1,15 @@
-# Chaîne services publics (Gueye) : wolof ou français, démarches administratives.
+# Chaîne services publics : deux branches selon la langue de l'usager.
+#   pulaar          -> SUNU-MAIRIE de Morlaye Cissé (état civil), voix par ses Spaces
+#   wolof, français -> voicebot de Mamadou Absa Gueye
 nom: services_publics
 etapes:
-  - id: filtre
-    utilise: firewall.inspecter
   - id: reponse
-    utilise: voicebot.dialogue
-  - id: voix
-    utilise: voicebot.vocaliser
+    selon: langue
+    cas:
+      fuc:
+        - utilise: asr_tts_pulaar.asr
+        - utilise: sunu_mairie.informer
+        - utilise: asr_tts_pulaar.tts
+    sinon:
+      - utilise: voicebot.dialogue
+      - utilise: voicebot.vocaliser

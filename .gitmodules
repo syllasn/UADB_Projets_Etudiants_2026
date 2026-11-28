@@ -1,0 +1,6 @@
+[submodule "modules/asr_tts_pulaar/upstream"]
+	path = modules/asr_tts_pulaar/upstream
+	url = https://github.com/morlayecisse1196/backend-sunu-mairie-pulaar
+[submodule "modules/ddos/upstream"]
+	path = modules/ddos/upstream
+	url = https://github.com/faty-mbengue/ddos-monitor-system

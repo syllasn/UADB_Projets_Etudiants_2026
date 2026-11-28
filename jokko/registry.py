@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -16,6 +18,24 @@ from .envelope import Envelope
 from .module import Module, ModuleError, Operation
 
 RACINE = Path(__file__).resolve().parent.parent
+
+_VAR = re.compile(r"\$\{([A-Z0-9_]+)(?::-([^}]*))?\}")
+
+
+def developper(valeur: Any) -> Any:
+    """Remplace ${VAR} ou ${VAR:-défaut} par la variable d'environnement (les secrets restent dans .env)."""
+    if isinstance(valeur, str):
+        return _VAR.sub(lambda m: os.environ.get(m.group(1), m.group(2) or ""), valeur)
+    if isinstance(valeur, dict):
+        return {k: developper(v) for k, v in valeur.items()}
+    if isinstance(valeur, list):
+        return [developper(v) for v in valeur]
+    return valeur
+
+
+def dossier_upstream(nom: str, decl: dict[str, Any]) -> Path:
+    """Dossier du code du membre ; `depot_de` réutilise le dépôt d'un autre module."""
+    return RACINE / "modules" / (decl.get("depot_de") or nom) / "upstream"
 
 
 class RemoteModule(Module):
@@ -68,12 +88,10 @@ class Registry:
         if mode == "remote":
             inst: Module = RemoteModule(nom, d["url"], d["operations"])
         else:
-            upstream = RACINE / "modules" / nom / "upstream"
-            if upstream.exists() and str(upstream) not in sys.path:
-                sys.path.insert(0, str(upstream))
             classe = importlib.import_module(f"adapters.{nom}.adapter").Adapter
-            inst = classe(d.get("config", {}))
+            inst = classe(developper(d.get("config", {})))
             inst.nom = nom
+            inst.upstream = dossier_upstream(nom, d)
         self._instances[nom] = inst
         return inst
 
@@ -87,5 +105,5 @@ class Registry:
     def catalogue(self) -> list[dict[str, str]]:
         """Liste de toutes les opérations disponibles, d'après modules.yaml."""
         return [{"cible": f"{n}.{op}", "recoit": o["recoit"], "renvoie": o["renvoie"],
-                 "responsable": d.get("responsable", "")}
+                 "responsable": d.get("responsable", ""), "deploiement": d.get("deploiement", "pipeline")}
                 for n, d in self.decl.items() for op, o in d["operations"].items()]

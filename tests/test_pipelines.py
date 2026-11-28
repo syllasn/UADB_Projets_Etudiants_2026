@@ -31,7 +31,7 @@ class TestPipelines(unittest.TestCase):
 
     def test_catalogue_couvre_les_huit_modules(self):
         modules = {c["cible"].split(".")[0] for c in self.registre.catalogue()}
-        self.assertEqual(len(modules), 8)
+        self.assertEqual(len(modules), 9)  # 8 membres, Cissé en porte deux (voix + SUNU-MAIRIE)
 
     def test_operations_declarees_existent_dans_les_adaptateurs(self):
         for nom, d in self.registre.decl.items():
@@ -57,16 +57,31 @@ class TestPipelines(unittest.TestCase):
             with self.subTest(domaine=domaine):
                 rag.config["domaine_force"] = domaine
                 p = Pipeline({"nom": "t", "etapes": [
-                    {"id": "filtre", "utilise": "firewall.inspecter"},
-                    {"utilise": "voicebot.transcrire"},
+                    {"id": "filtre", "utilise": "voicebot.transcrire", "entree": "depart"},
                     {"utilise": "rag.router", "params": {"domaine_force": domaine}},
                     {"selon": "payload.domaine", "cas": {
-                        "agriculture": [{"utilise": "mil.yield", "entree": "filtre"}, {"utilise": "rag.rediger"}],
-                        "sante": [{"utilise": "sante.diagnose", "entree": "filtre"}, {"utilise": "rag.rediger"}],
-                        "services_publics": [{"utilise": "voicebot.dialogue", "entree": "filtre"}]},
+                        "agriculture": [{"utilise": "mil.yield", "entree": "depart"}, {"utilise": "rag.rediger"}],
+                        "sante": [{"utilise": "sante.diagnose", "entree": "depart"}, {"utilise": "rag.rediger"}],
+                        "services_publics": [{"utilise": "voicebot.dialogue", "entree": "depart"}]},
                      "sinon": [{"utilise": "rag.query"}]}]}, reg)
                 final, _ = p.executer(charger("requete_wolof.json"))
                 self.assertEqual(final.payload["domaine"], attendu)
+
+    def test_services_publics_deux_branches(self):
+        p = Pipeline.depuis_fichier(RACINE / "pipelines/services_publics.yaml", self.registre)
+        final, _ = p.executer(charger("requete_pulaar.json"))
+        self.assertEqual(final.trace[-2:], ["sunu_mairie", "asr_tts_pulaar"])
+        final, _ = p.executer(charger("requete_wolof.json"))
+        self.assertEqual(final.trace[-1], "voicebot")
+        self.assertEqual(final.payload["domaine"], "services_publics")
+
+    def test_ddos_interdit_dans_un_pipeline_ordinaire(self):
+        p = Pipeline({"nom": "t", "etapes": [{"utilise": "ddos.classer_flux"}]}, self.registre)
+        self.assertTrue(p.verifier())
+        p = Pipeline.depuis_fichier(RACINE / "pipelines/reutilisation/analyse_trafic.yaml", self.registre)
+        self.assertEqual(p.verifier(), [])
+        final, _ = p.executer(charger("flux_reseau.json"))
+        self.assertEqual(final.payload["resultat"]["nb_flux"], 2)
 
     def test_route_declenche_une_alerte(self):
         p = Pipeline.depuis_fichier(RACINE / "pipelines/route.yaml", self.registre)

@@ -2,16 +2,19 @@
 
 Ce dépôt rassemble les huit applications de l'équipe sans les modifier. Il permet d'utiliser chaque module, seul ou combiné aux autres, dans n'importe quel pipeline.
 
-| Module | Responsable | Opérations |
-| --- | --- | --- |
-| `asr_tts_pulaar` | Morlaye Cissé | `asr`, `tts` |
-| `voicebot` | Mamadou Absa Gueye | `transcrire`, `dialogue`, `vocaliser` (services publics, wolof–français) |
-| `rag` | Abdoulaye Diagne Mbaye | `router`, `query`, `rediger` |
-| `mil` | Amadou Dieye Sarr | `yield` |
-| `sante` | Fawade Boye | `diagnose` |
-| `route` | Alioune Sene | `risk`, `alerte` |
-| `frugal` | Ousmane Diallo | `benchmark` |
-| `firewall` | Fatou Mbengue | `inspecter` |
+| Module | Responsable | Opérations | État |
+| --- | --- | --- | --- |
+| `asr_tts_pulaar` | Morlaye Cissé | `asr`, `tts` | **Branché** sur ses Spaces Hugging Face |
+| `sunu_mairie` | Morlaye Cissé | `informer` (état civil en pulaar) | **Branché** sur son serveur (mode information) |
+| `voicebot` | Mamadou Absa Gueye | `transcrire`, `dialogue`, `vocaliser` (services publics, wolof–français) | Dépôt attendu |
+| `rag` | Abdoulaye Diagne Mbaye | `router`, `query`, `rediger` | Dépôt attendu |
+| `mil` | Amadou Dieye Sarr | `yield` | Dépôt attendu |
+| `sante` | Fawade Boye | `diagnose` | Dépôt attendu |
+| `route` | Alioune Sene | `risk`, `alerte` | Dépôt attendu |
+| `frugal` | Ousmane Diallo | `benchmark` | Dépôt attendu |
+| `ddos` | Fatou Mbengue | `classer_flux` ; tourne **à côté** de la plateforme | **Branché** ; vrai modèle à déposer |
+
+Les modules « dépôt attendu » répondent en mode simulation (`JOKKO_SIMULATION=1`).
 
 ## Principe
 
@@ -28,15 +31,17 @@ Le contrat commun est simple : **chaque opération reçoit une enveloppe JSON et
 
 Chaque module peut tourner de deux façons, sans changer les pipelines :
 
-- `local` : l'adaptateur importe le code Python du dépôt du membre ;
+- `local` : l'adaptateur s'exécute dans l'orchestrateur (il importe le code du membre ou appelle son service) ;
 - `remote` : le module tourne comme service HTTP (`jokko/serveur.py`), et l'orchestrateur l'appelle.
 
 ## Démarrer
 
 ```bash
+git clone --recurse-submodules https://github.com/syllasn/UADB_Projets_Etudiants_2026.git
 pip install -r requirements.txt
+cp .env.example .env    # puis renseigner les adresses et jetons (jamais commités)
 
-# 1. Renseigner l'URL GitHub de chaque membre dans modules.yaml, puis :
+# 1. Pour un nouveau membre : renseigner son URL GitHub dans modules.yaml, puis :
 python scripts/recuperer_modules.py
 git add .gitmodules modules && git commit -m "Rattache les modules"
 
@@ -104,8 +109,35 @@ curl -X POST localhost:8104/v1/yield -H 'Content-Type: application/json' -d '{"m
 
 `python -m jokko.cli verifier <pipeline.yaml>` contrôle qu'un pipeline n'appelle que des opérations existantes.
 
+## Chaîne services publics : deux branches
+
+```text
+langue = pulaar           ─► asr_tts_pulaar.asr ─► sunu_mairie.informer ─► asr_tts_pulaar.tts   (Cissé)
+langue = wolof / français ─► voicebot.dialogue ─► voicebot.vocaliser                            (Gueye)
+```
+
+Les Spaces de Cissé s'endorment après inactivité (premier appel mesuré à 55 s) :
+le délai d'attente est réglé à 180 s dans `modules.yaml`.
+
+## Protection DDoS
+
+Le module de Fatou Mbengue analyse des flux réseau : il tourne à côté de la plateforme
+et surveille tout le trafic entrant, au lieu d'être une étape de pipeline.
+Voir `deploiement/ddos-a-cote.md` (y compris les trois actions à faire avant mise en service).
+
 ## Pipelines fournis
 
 - `pipelines/assistant_vocal.yaml` : une question vocale dans l'une des trois langues, aiguillée par le RAG vers le bon domaine.
 - `pipelines/services_publics.yaml`, `agriculture.yaml`, `sante.yaml`, `route.yaml` : une chaîne par domaine.
-- `pipelines/reutilisation/` : exemples de modules réutilisés hors des chaînes prévues.
+- `pipelines/reutilisation/` : modules réutilisés hors des chaînes prévues
+  (`pulaar_vers_mil`, `voix_pulaar_aller_retour`, `analyse_trafic`).
+
+## Tests
+
+```bash
+python -m unittest discover -s tests
+```
+
+`tests/test_contrats_reels.py` vérifie les vrais adaptateurs de Cissé contre de faux
+serveurs locaux qui reproduisent exactement le contrat de ses Spaces et de son serveur :
+aucun réseau n'est nécessaire.

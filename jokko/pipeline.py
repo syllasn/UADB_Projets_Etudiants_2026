@@ -40,6 +40,7 @@ from .registry import Registry
 class Pipeline:
     def __init__(self, definition: dict[str, Any], registre: Registry):
         self.nom = definition.get("nom", "pipeline")
+        self.autoriser_a_cote = bool(definition.get("autoriser_a_cote", False))
         self.etapes = definition["etapes"]
         self.registre = registre
 
@@ -49,13 +50,18 @@ class Pipeline:
 
     def verifier(self) -> list[str]:
         """Vérifie, sans rien exécuter, que chaque cible existe dans modules.yaml."""
-        catalogue = {c["cible"] for c in self.registre.catalogue()}
+        entrees = self.registre.catalogue()
+        catalogue = {c["cible"] for c in entrees}
+        a_cote = {c["cible"] for c in entrees if c["deploiement"] == "a_cote"}
         problemes: list[str] = []
 
         def parcourir(etapes):
             for e in etapes:
                 if "utilise" in e and e["utilise"] not in catalogue:
                     problemes.append(f"cible inconnue : {e['utilise']}")
+                elif "utilise" in e and e["utilise"] in a_cote and not self.autoriser_a_cote:
+                    problemes.append(f"{e['utilise']} tourne à côté de la plateforme : "
+                                     "ajouter `autoriser_a_cote: true` au pipeline pour l'utiliser en analyse")
                 for sous in e.get("cas", {}).values():
                     parcourir(sous)
                 parcourir(e.get("sinon", []))

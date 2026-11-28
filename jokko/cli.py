@@ -34,7 +34,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "catalogue":
         for c in registre.catalogue():
-            print(f"{c['cible']:<28} {c['recoit']:<18} -> {c['renvoie']:<18} {c['responsable']}")
+            note = "  [à côté de la plateforme]" if c["deploiement"] == "a_cote" else ""
+            print(f"{c['cible']:<28} {c['recoit']:<18} -> {c['renvoie']:<18} {c['responsable']}{note}")
         return 0
 
     pipe = Pipeline.depuis_fichier(a.pipeline, registre)

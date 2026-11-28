@@ -1,13 +1,11 @@
 # Chaîne agriculture : question en pulaar sur le rendement du mil.
 nom: agriculture
 etapes:
-  - id: filtre
-    utilise: firewall.inspecter
   - id: transcription
     utilise: asr_tts_pulaar.asr
   - id: prevision
     utilise: mil.yield
-    entree: filtre
+    entree: depart
   - id: reponse
     utilise: rag.rediger
   - id: voix
