@@ -96,6 +96,18 @@ modules:
       risk:   { recoit: requete/v1, renvoie: prediction/v1 }
       alerte: { recoit: prediction/v1, renvoie: alerte/v1 }
 
+  education:
+    responsable: Ousmane Diallo
+    repo: https://github.com/ousmanediallo902/chatbot-educatif-mobile
+    ref: 79bdd90
+    mode: local
+    url: http://localhost:8110
+    config:
+      modele_gguf: ${EDUCATION_MODELE_GGUF:-}   # préparé par scripts/preparer_modele_education.py
+      threads: 4
+    operations:
+      repondre: { recoit: transcription/v1, renvoie: reponse/v1 }   # cours CE1, réponse en français
+
   frugal:
     responsable: Ousmane Diallo
     repo: ""

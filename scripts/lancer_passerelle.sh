@@ -21,6 +21,19 @@ fi
 if [[ -n "${DDOS_DOSSIER_MODELE:-}" ]] && python -c "import xgboost, sklearn" 2>/dev/null; then
   reels="$reels,ddos"
 fi
+# Chatbot éducatif d'Ousmane Diallo : modèle GGUF téléchargé depuis son dépôt Hugging Face
+if [[ -z "${EDUCATION_MODELE_GGUF:-}" ]] && python -c "import llama_cpp" 2>/dev/null; then
+  if EDUCATION_MODELE_GGUF="$(python scripts/preparer_modele_education.py)"; then
+    export EDUCATION_MODELE_GGUF
+  else
+    unset EDUCATION_MODELE_GGUF
+    echo "Modèle éducatif non téléchargé : le module reste en simulation." >&2
+  fi
+fi
+if [[ -n "${EDUCATION_MODELE_GGUF:-}" ]] && python -c "import llama_cpp" 2>/dev/null; then
+  reels="$reels,education"
+fi
+
 export JOKKO_MODULES_REELS="${JOKKO_MODULES_REELS:-$reels}"
 
 echo "Modules réels : $JOKKO_MODULES_REELS (les autres en simulation)"

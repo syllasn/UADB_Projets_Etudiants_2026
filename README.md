@@ -11,7 +11,8 @@ Ce dépôt rassemble les huit applications de l'équipe sans les modifier. Il pe
 | `mil` | Amadou Dieye Sarr | `yield` | Dépôt attendu |
 | `sante` | Fawade Boye | `diagnose` | Dépôt attendu |
 | `route` | Alioune Sene | `risk`, `alerte` | Dépôt attendu |
-| `frugal` | Ousmane Diallo | `benchmark` | Dépôt attendu |
+| `education` | Ousmane Diallo | `repondre` (chatbot CE1, cours + modèle GGUF affiné) | **Branché** ; logique transposée et testée, modèle à valider en Codespaces |
+| `frugal` | Ousmane Diallo | `benchmark` | À construire à partir de son écran de mesure |
 | `ddos` | Fatou Mbengue | `classer_flux` ; tourne **à côté** de la plateforme | **Branché**, vrai modèle XGBoost (93,3 %) |
 
 Les modules « dépôt attendu » répondent en mode simulation (`JOKKO_SIMULATION=1`).
@@ -141,6 +142,19 @@ langue = wolof / français ─► voicebot.dialogue ─► voicebot.vocaliser   
 
 Les Spaces de Cissé s'endorment après inactivité (premier appel mesuré à 55 s) :
 le délai d'attente est réglé à 180 s dans `modules.yaml`.
+
+## Chaîne éducation
+
+```text
+voicebot.transcrire ─► education.repondre ─► voicebot.vocaliser
+```
+
+Le chatbot CE1 d'Ousmane Diallo tourne sur le téléphone via llama.cpp. L'orchestrateur
+exécute le **même modèle GGUF** avec llama-cpp-python et les mêmes réglages (contexte 512,
+décodage glouton, 80 tokens), et la même logique avant/après le modèle, transposée de son
+Dart dans `adapters/education/logique.py`. Le modèle répond en français.
+`scripts/preparer_modele_education.py` télécharge le modèle depuis son dépôt Hugging Face
+et vérifie son empreinte SHA-256 si `EDUCATION_MODELE_SHA256` est défini.
 
 ## Protection DDoS
 

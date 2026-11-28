@@ -14,7 +14,7 @@ from adapters._base import Adapter as _Base
 class Adapter(_Base):
     nom = "rag"
 
-    DOMAINES = ("services_publics", "agriculture", "sante", "route")
+    DOMAINES = ("services_publics", "agriculture", "sante", "route", "education")
 
     def setup(self) -> None:
         if self.simulation:
