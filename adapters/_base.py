@@ -40,6 +40,13 @@ class Adapter(Module):
             f"Compléter adapters/{self.nom}/adapter.py, ou lancer avec JOKKO_SIMULATION=1."
         )
 
+    @staticmethod
+    def texte_saisi(msg) -> str | None:
+        """Question tapée au clavier (canal « texte ») : la transcription n'a rien à faire."""
+        p = msg.payload or {}
+        texte = (p.get("texte") or "").strip()
+        return texte if p.get("canal") == "texte" and texte else None
+
     # --- Accès au code du membre -------------------------------------------------
     def chemin_upstream(self, *sous: str) -> Path:
         """Ajoute modules/<dépôt>/upstream[/sous] au chemin d'import et le renvoie."""

@@ -46,6 +46,11 @@ class Adapter(_Base):
 
     @operation("requete/v1", "transcription/v1")
     def asr(self, msg: Envelope, **params) -> Envelope:
+        saisi = self.texte_saisi(msg)
+        if saisi:
+            return msg.suite("transcription/v1", {
+                "texte": saisi, "langue_detectee": msg.langue, "confiance": 1.0,
+                "duree_audio_s": None, "modele": "saisie clavier"}, source=self.nom)
         if self.simulation:
             texte, confiance = "[SIMULATION] question transcrite en pulaar", 0.0
         else:
