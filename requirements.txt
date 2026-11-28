@@ -1,0 +1,4 @@
+pyyaml>=6.0
+# Pour exposer les modules en services HTTP (mode remote) :
+fastapi>=0.110
+uvicorn>=0.29

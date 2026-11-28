@@ -1,0 +1,13 @@
+{
+  "schema": "requete/v1",
+  "langue": "wol",
+  "source": "app-android",
+  "payload": {
+    "canal": "voix",
+    "texte": null,
+    "audio": { "format": "wav", "frequence_hz": 16000, "donnees_base64": "UklGR..." },
+    "capteurs": null,
+    "localisation": { "region": "Dakar", "departement": "Pikine" },
+    "domaine_suggere": null
+  }
+}

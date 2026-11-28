@@ -1,0 +1,90 @@
+# Registre des modules JOKKO-IA
+# ------------------------------------------------------------------
+# Chaque module = un dépôt GitHub d'un membre, rattaché comme sous-module
+# Git dans modules/<nom>/upstream, plus un adaptateur dans adapters/<nom>/.
+#
+#   repo     : URL du dépôt GitHub du membre (à compléter)
+#   ref      : branche, tag ou commit à utiliser (figé pour la reproductibilité)
+#   mode     : local  -> l'adaptateur importe le code Python directement
+#              remote -> l'orchestrateur appelle le service HTTP (url)
+#   url      : adresse du service quand mode = remote
+#   operations : ce que le module sait faire, avec le format reçu et le format renvoyé
+
+modules:
+  asr_tts_pulaar:
+    responsable: Morlaye Cissé
+    repo: ""            # ex. https://github.com/<compte>/<depot>
+    ref: main
+    mode: local
+    url: http://localhost:8101
+    operations:
+      asr: { recoit: requete/v1, renvoie: transcription/v1 }
+      tts: { recoit: reponse/v1, renvoie: reponse/v1 }
+
+  voicebot:
+    responsable: Mamadou Absa Gueye
+    repo: ""
+    ref: main
+    mode: local
+    url: http://localhost:8102
+    operations:
+      transcrire: { recoit: requete/v1, renvoie: transcription/v1 }
+      dialogue:   { recoit: requete/v1, renvoie: reponse/v1 }
+      vocaliser:  { recoit: reponse/v1, renvoie: reponse/v1 }
+
+  rag:
+    responsable: Abdoulaye Diagne Mbaye
+    repo: ""
+    ref: main
+    mode: local
+    url: http://localhost:8103
+    operations:
+      router: { recoit: transcription/v1, renvoie: transcription/v1 }   # ajoute payload.domaine
+      query:  { recoit: transcription/v1, renvoie: reponse/v1 }
+      rediger: { recoit: prediction/v1, renvoie: reponse/v1 }           # met une prédiction en phrase
+
+  mil:
+    responsable: Amadou Dieye Sarr
+    repo: ""
+    ref: main
+    mode: local
+    url: http://localhost:8104
+    operations:
+      yield: { recoit: requete/v1, renvoie: prediction/v1 }
+
+  sante:
+    responsable: Fawade Boye
+    repo: ""
+    ref: main
+    mode: local
+    url: http://localhost:8105
+    operations:
+      diagnose: { recoit: requete/v1, renvoie: prediction/v1 }
+
+  route:
+    responsable: Alioune Sene
+    repo: ""
+    ref: main
+    mode: local
+    url: http://localhost:8106
+    operations:
+      risk:   { recoit: requete/v1, renvoie: prediction/v1 }
+      alerte: { recoit: prediction/v1, renvoie: alerte/v1 }
+
+  frugal:
+    responsable: Ousmane Diallo
+    repo: ""
+    ref: main
+    mode: local
+    url: http://localhost:8107
+    operations:
+      benchmark: { recoit: requete/v1, renvoie: prediction/v1 }
+
+  firewall:
+    responsable: Fatou Mbengue
+    repo: ""
+    ref: main
+    mode: local
+    url: http://localhost:8108
+    operations:
+      inspecter: { recoit: requete/v1, renvoie: requete/v1 }   # laisse passer ou lève une alerte

@@ -1,0 +1,42 @@
+# Assistant vocal complet : une question à la voix, dans l'une des trois langues,
+# aiguillée vers le bon domaine par le RAG, avec réponse vocale.
+nom: assistant_vocal
+etapes:
+  - id: filtre
+    utilise: firewall.inspecter
+
+  - id: transcription
+    selon: langue
+    cas:
+      fuc:
+        - utilise: asr_tts_pulaar.asr
+    sinon:
+      - utilise: voicebot.transcrire
+
+  - id: domaine
+    utilise: rag.router
+
+  - id: reponse
+    selon: payload.domaine
+    cas:
+      agriculture:
+        - utilise: mil.yield
+          entree: filtre          # le modèle de rendement lit la requête (localisation)
+        - utilise: rag.rediger
+      sante:
+        - utilise: sante.diagnose
+          entree: filtre
+        - utilise: rag.rediger
+      services_publics:
+        - utilise: voicebot.dialogue
+          entree: filtre
+    sinon:
+      - utilise: rag.query
+
+  - id: voix
+    selon: langue
+    cas:
+      fuc:
+        - utilise: asr_tts_pulaar.tts
+    sinon:
+      - utilise: voicebot.vocaliser

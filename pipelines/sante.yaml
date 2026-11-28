@@ -1,0 +1,24 @@
+# Chaîne santé : symptômes décrits à la voix, orientation (jamais un diagnostic définitif).
+nom: sante
+etapes:
+  - id: filtre
+    utilise: firewall.inspecter
+  - id: transcription
+    selon: langue
+    cas:
+      fuc:
+        - utilise: asr_tts_pulaar.asr
+    sinon:
+      - utilise: voicebot.transcrire
+  - id: orientation
+    utilise: sante.diagnose
+    entree: filtre
+  - id: reponse
+    utilise: rag.rediger
+  - id: voix
+    selon: langue
+    cas:
+      fuc:
+        - utilise: asr_tts_pulaar.tts
+    sinon:
+      - utilise: voicebot.vocaliser

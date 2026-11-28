@@ -1,0 +1,13 @@
+{
+  "schema": "requete/v1",
+  "langue": "fuc",
+  "source": "app-android",
+  "payload": {
+    "canal": "voix",
+    "texte": null,
+    "audio": { "format": "wav", "frequence_hz": 16000, "donnees_base64": "UklGR..." },
+    "capteurs": null,
+    "localisation": { "region": "Saint-Louis", "departement": "Podor" },
+    "domaine_suggere": null
+  }
+}

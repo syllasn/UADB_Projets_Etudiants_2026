@@ -1,0 +1,13 @@
+{
+  "schema": "requete/v1",
+  "langue": "wol",
+  "source": "app-android",
+  "payload": {
+    "canal": "capteurs",
+    "texte": null,
+    "audio": null,
+    "capteurs": { "vitesse_kmh": 92, "acceleration": [0.1, 2.4, 9.7], "gps": null },
+    "localisation": { "region": "Thiès", "departement": "Tivaouane" },
+    "domaine_suggere": null
+  }
+}

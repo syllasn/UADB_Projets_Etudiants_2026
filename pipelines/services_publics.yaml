@@ -1,0 +1,9 @@
+# Chaîne services publics (Gueye) : wolof ou français, démarches administratives.
+nom: services_publics
+etapes:
+  - id: filtre
+    utilise: firewall.inspecter
+  - id: reponse
+    utilise: voicebot.dialogue
+  - id: voix
+    utilise: voicebot.vocaliser

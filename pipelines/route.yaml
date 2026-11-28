@@ -1,0 +1,10 @@
+# Chaîne route : capteurs du smartphone -> niveau de risque -> alerte.
+nom: route
+etapes:
+  - id: filtre
+    utilise: firewall.inspecter
+  - id: risque
+    utilise: route.risk
+  - id: alerte
+    utilise: route.alerte
+    si: { champ: payload.classe, dans: [eleve, moyen] }

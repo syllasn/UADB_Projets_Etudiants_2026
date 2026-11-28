@@ -1,0 +1,9 @@
+# Exemple de réutilisation : deux modules pris isolément dans un autre pipeline,
+# sans RAG ni pare-feu. Un projet tiers peut écrire ses pipelines de la même façon.
+nom: pulaar_vers_mil
+etapes:
+  - id: transcription
+    utilise: asr_tts_pulaar.asr
+  - id: prevision
+    utilise: mil.yield
+    entree: depart
