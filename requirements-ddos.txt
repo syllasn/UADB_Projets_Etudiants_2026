@@ -1,0 +1,8 @@
+# Dépendances du module DDoS de Fatou Mbengue (modèle XGBoost).
+# scikit-learn est épinglé sur la version qui a servi à enregistrer le scaler.
+xgboost>=2.0
+scikit-learn==1.6.1
+numpy>=2.1
+joblib>=1.4
+pandas>=2.2
+pydantic-settings>=2.7

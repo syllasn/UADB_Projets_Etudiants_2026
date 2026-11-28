@@ -108,11 +108,11 @@ modules:
   ddos:
     responsable: Fatou Mbengue
     repo: https://github.com/faty-mbengue/ddos-monitor-system
-    ref: "7242600"
+    ref: "776bdc6"
     mode: local
     deploiement: a_cote     # surveille le trafic du serveur ; voir deploiement/ddos-a-cote.md
     url: http://localhost:8108
     config:
-      dossier_modele: ${DDOS_DOSSIER_MODELE:-}   # dossier contenant model.joblib (absent du dépôt)
+      dossier_modele: ${DDOS_DOSSIER_MODELE:-}   # préparé par scripts/preparer_modele_ddos.py
     operations:
       classer_flux: { recoit: requete/v1, renvoie: prediction/v1 }   # payload.flux : liste de flux CICFlowMeter
