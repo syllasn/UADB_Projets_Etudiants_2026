@@ -1,0 +1,39 @@
+# Lance les tests de l'orchestrateur à chaque demande de fusion et à chaque envoi sur main.
+# Les modules tournent en simulation, sauf le vrai modèle DDoS (vérifié puis chargé) ;
+# aucun secret n'est utilisé, aucun service externe n'est appelé.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true        # dépôts des membres, sans leurs propres sous-modules (llama.cpp)
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Dépendances
+        run: pip install -r requirements.txt -r requirements-ddos.txt httpx
+      - name: Tests
+        env:
+          JOKKO_SIMULATION: "1"
+        run: python -m unittest discover -s tests -v
+      - name: Pipelines valides
+        run: |
+          for f in pipelines/*.yaml pipelines/reutilisation/*.yaml; do
+            python -m jokko.cli verifier "$f"
+          done
+      - name: Évaluation de la recherche (chaîne éducation)
+        run: python -m evaluation.education --sortie evaluation/resultats >> "$GITHUB_STEP_SUMMARY"
