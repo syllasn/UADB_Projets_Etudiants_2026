@@ -12,7 +12,7 @@ Ce dépôt rassemble les huit applications de l'équipe sans les modifier. Il pe
 | `sante` | Fawade Boye | `diagnose` | Dépôt attendu |
 | `route` | Alioune Sene | `risk`, `alerte` | Dépôt attendu |
 | `frugal` | Ousmane Diallo | `benchmark` | Dépôt attendu |
-| `ddos` | Fatou Mbengue | `classer_flux` ; tourne **à côté** de la plateforme | **Branché** ; vrai modèle à déposer |
+| `ddos` | Fatou Mbengue | `classer_flux` ; tourne **à côté** de la plateforme | **Branché**, vrai modèle XGBoost (93,3 %) |
 
 Les modules « dépôt attendu » répondent en mode simulation (`JOKKO_SIMULATION=1`).
 
@@ -30,6 +30,8 @@ d'entendre la réponse.
   (GitHub → Settings → Codespaces → Secrets, dépôt `UADB_Projets_Etudiants_2026`) :
   `SUNU_MAIRIE_URL`, `SUNU_MAIRIE_SUPABASE_URL`, `SUNU_MAIRIE_SUPABASE_ANON_KEY`,
   `SUNU_MAIRIE_EMAIL`, `SUNU_MAIRIE_MOT_DE_PASSE` (compte citoyen de test).
+- Le modèle DDoS de Fatou Mbengue est réel : il est extrait de son dépôt et vérifié
+  au lancement (`scripts/preparer_modele_ddos.py`).
 - Les autres modules restent en simulation tant que leur dépôt n'est pas branché ;
   la page affiche l'état de chacun.
 - L'adresse de la page est privée par défaut : seul le compte GitHub qui a lancé
