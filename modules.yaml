@@ -37,7 +37,12 @@ modules:
     url: http://localhost:8109
     config:
       serveur_url: ${SUNU_MAIRIE_URL:-}
-      jeton: ${SUNU_MAIRIE_JETON:-}       # JWT d'un compte citoyen de test
+      # Compte citoyen de TEST : l'adaptateur se connecte et renouvelle le jeton (expire ~1 h)
+      supabase_url: ${SUNU_MAIRIE_SUPABASE_URL:-}
+      supabase_anon_key: ${SUNU_MAIRIE_SUPABASE_ANON_KEY:-}   # clé « anon » publique, jamais « service_role »
+      email: ${SUNU_MAIRIE_EMAIL:-}
+      mot_de_passe: ${SUNU_MAIRIE_MOT_DE_PASSE:-}
+      jeton: ${SUNU_MAIRIE_JETON:-}       # repli : JWT fixe, valable environ une heure
     operations:
       informer: { recoit: transcription/v1, renvoie: reponse/v1 }   # mode information, état civil en pulaar
 
