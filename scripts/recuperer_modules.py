@@ -31,6 +31,9 @@ def main() -> int:
     modules = yaml.safe_load((RACINE / "modules.yaml").read_text(encoding="utf-8"))["modules"]
     erreurs = 0
     for nom, d in modules.items():
+        if d.get("depot_de"):
+            print(f"= {nom:<16} utilise le dépôt de {d['depot_de']}")
+            continue
         url, ref = d.get("repo", "").strip(), d.get("ref", "main")
         chemin = f"modules/{nom}/upstream"
         if not url:

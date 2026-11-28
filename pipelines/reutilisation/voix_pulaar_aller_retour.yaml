@@ -1,0 +1,10 @@
+# Réutilisation des seuls modèles vocaux de Morlaye Cissé : utile pour tester
+# la chaîne audio pulaar, ou pour la brancher sur un autre projet.
+nom: voix_pulaar_aller_retour
+etapes:
+  - id: transcription
+    utilise: asr_tts_pulaar.asr
+  - id: reponse
+    utilise: sunu_mairie.informer
+  - id: voix
+    utilise: asr_tts_pulaar.tts

@@ -3,23 +3,43 @@
 # Chaque module = un dépôt GitHub d'un membre, rattaché comme sous-module
 # Git dans modules/<nom>/upstream, plus un adaptateur dans adapters/<nom>/.
 #
-#   repo     : URL du dépôt GitHub du membre (à compléter)
-#   ref      : branche, tag ou commit à utiliser (figé pour la reproductibilité)
-#   mode     : local  -> l'adaptateur importe le code Python directement
-#              remote -> l'orchestrateur appelle le service HTTP (url)
-#   url      : adresse du service quand mode = remote
+#   repo       : URL du dépôt GitHub du membre
+#   ref        : commit épinglé (reproductibilité) ; mettre à jour volontairement
+#   depot_de   : réutilise le dépôt déjà rattaché par un autre module (pas de second clone)
+#   mode       : local  -> l'adaptateur s'exécute dans l'orchestrateur
+#                remote -> l'orchestrateur appelle le service HTTP générique (url)
+#   deploiement: pipeline (défaut) ou a_cote (tourne à côté de la plateforme, hors pipelines)
+#   config     : réglages de l'adaptateur ; une valeur "${VAR}" est lue dans l'environnement
 #   operations : ce que le module sait faire, avec le format reçu et le format renvoyé
+#
+# Aucun secret ici : les clés et jetons vont dans .env (voir .env.example).
 
 modules:
   asr_tts_pulaar:
     responsable: Morlaye Cissé
-    repo: ""            # ex. https://github.com/<compte>/<depot>
-    ref: main
+    repo: https://github.com/morlayecisse1196/backend-sunu-mairie-pulaar
+    ref: 69e847d
     mode: local
     url: http://localhost:8101
+    config:
+      asr_url: ${ASR_PULAAR_URL:-https://morlayecis0003-whisper-pulaar-api.hf.space}
+      tts_url: ${TTS_PULAAR_URL:-https://morlayecis0003-tts-pulaar-docker.hf.space}
+      tts_api_key: ${TTS_PULAAR_API_KEY:-}
+      delai_s: 180          # les Spaces s'endorment : premier appel mesuré à 55 s
     operations:
       asr: { recoit: requete/v1, renvoie: transcription/v1 }
       tts: { recoit: reponse/v1, renvoie: reponse/v1 }
+
+  sunu_mairie:
+    responsable: Morlaye Cissé
+    depot_de: asr_tts_pulaar
+    mode: local
+    url: http://localhost:8109
+    config:
+      serveur_url: ${SUNU_MAIRIE_URL:-}
+      jeton: ${SUNU_MAIRIE_JETON:-}       # JWT d'un compte citoyen de test
+    operations:
+      informer: { recoit: transcription/v1, renvoie: reponse/v1 }   # mode information, état civil en pulaar
 
   voicebot:
     responsable: Mamadou Absa Gueye
@@ -39,8 +59,8 @@ modules:
     mode: local
     url: http://localhost:8103
     operations:
-      router: { recoit: transcription/v1, renvoie: transcription/v1 }   # ajoute payload.domaine
-      query:  { recoit: transcription/v1, renvoie: reponse/v1 }
+      router:  { recoit: transcription/v1, renvoie: transcription/v1 }   # ajoute payload.domaine
+      query:   { recoit: transcription/v1, renvoie: reponse/v1 }
       rediger: { recoit: prediction/v1, renvoie: reponse/v1 }           # met une prédiction en phrase
 
   mil:
@@ -80,11 +100,14 @@ modules:
     operations:
       benchmark: { recoit: requete/v1, renvoie: prediction/v1 }
 
-  firewall:
+  ddos:
     responsable: Fatou Mbengue
-    repo: ""
-    ref: main
+    repo: https://github.com/faty-mbengue/ddos-monitor-system
+    ref: "7242600"
     mode: local
+    deploiement: a_cote     # surveille le trafic du serveur ; voir deploiement/ddos-a-cote.md
     url: http://localhost:8108
+    config:
+      dossier_modele: ${DDOS_DOSSIER_MODELE:-}   # dossier contenant model.joblib (absent du dépôt)
     operations:
-      inspecter: { recoit: requete/v1, renvoie: requete/v1 }   # laisse passer ou lève une alerte
+      classer_flux: { recoit: requete/v1, renvoie: prediction/v1 }   # payload.flux : liste de flux CICFlowMeter
