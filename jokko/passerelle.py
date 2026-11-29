@@ -75,6 +75,10 @@ def health():
 
 # Secrets attendus par module : seule leur PRÉSENCE est renvoyée, jamais leur valeur.
 SECRETS = {
+    "voicebot": {
+        "WAKHALOG_API_URL": "adresse du backend Wakhalog (dialogue réel)",
+        "HF_TOKEN": "jeton Hugging Face (facultatif, quota des Spaces)",
+    },
     "sunu_mairie": {
         "SUNU_MAIRIE_SUPABASE_URL": "adresse du projet Supabase",
         "SUNU_MAIRIE_SUPABASE_ANON_KEY": "clé publique Supabase",

@@ -48,10 +48,15 @@ modules:
 
   voicebot:
     responsable: Mamadou Absa Gueye
-    repo: ""
-    ref: main
+    repo: https://github.com/magDji08/wakhalog
+    ref: bb191d5
     mode: local
     url: http://localhost:8102
+    config:
+      asr_space: ${WAKHALOG_ASR_SPACE:-Magdji08/wakhalog-asr-wolof}
+      tts_space: ${WAKHALOG_TTS_SPACE:-Magdji08/wakhalog-tts-wolof}
+      hf_token: ${HF_TOKEN:-}                 # facultatif : quota ZeroGPU compté sur un compte
+      api_url: ${WAKHALOG_API_URL:-}          # backend Wakhalog (…/api) pour le dialogue réel
     operations:
       transcrire: { recoit: requete/v1, renvoie: transcription/v1 }
       dialogue:   { recoit: requete/v1, renvoie: reponse/v1 }

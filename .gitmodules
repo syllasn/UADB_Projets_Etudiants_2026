@@ -8,3 +8,7 @@
 	path = modules/education/upstream
 	url = https://github.com/ousmanediallo902/chatbot-educatif-mobile
 	shallow = true
+[submodule "modules/voicebot/upstream"]
+	path = modules/voicebot/upstream
+	url = https://github.com/magDji08/wakhalog
+	shallow = true
