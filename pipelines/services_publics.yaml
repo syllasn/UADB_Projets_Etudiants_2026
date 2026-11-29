@@ -10,6 +10,8 @@ etapes:
         - utilise: asr_tts_pulaar.asr
         - utilise: sunu_mairie.informer
         - utilise: asr_tts_pulaar.tts
+          optionnel: true
     sinon:
       - utilise: voicebot.dialogue
       - utilise: voicebot.vocaliser
+        optionnel: true

@@ -7,4 +7,5 @@ etapes:
   - id: reponse
     utilise: sunu_mairie.informer
   - id: voix
+    optionnel: true
     utilise: asr_tts_pulaar.tts

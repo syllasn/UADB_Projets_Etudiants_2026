@@ -9,4 +9,5 @@ etapes:
   - id: reponse
     utilise: education.repondre
   - id: voix
+    optionnel: true
     utilise: voicebot.vocaliser

@@ -42,9 +42,13 @@ etapes:
       - utilise: rag.query
 
   - id: voix
+
+    optionnel: true
     selon: langue
     cas:
       fuc:
         - utilise: asr_tts_pulaar.tts
+          optionnel: true
     sinon:
       - utilise: voicebot.vocaliser
+        optionnel: true
