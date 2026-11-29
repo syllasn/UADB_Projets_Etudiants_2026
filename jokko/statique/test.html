@@ -81,6 +81,19 @@
     <p class="etat" style="margin:0 0 10px">Secrets Codespaces reçus par la plateforme. Aucune valeur n'est affichée.</p>
     <div id="diagnostic" class="etat">Vérification…</div>
     <div class="boutons"><button id="diagnostic-relancer" type="button">Revérifier</button></div>
+    <div class="bloc" id="bloc-compte">
+      <h3 style="font-size:15px;font-weight:600;margin:6px 0">Compte citoyen de test</h3>
+      <p class="etat" style="margin:0 0 8px">Inscription publique dans l'application de Cissé, comme un citoyen. Le mot de passe n'est pas conservé par la page.</p>
+      <div class="ligne">
+        <input id="compte-email" type="email" autocomplete="username" placeholder="E-mail du compte de test" style="padding:9px 10px;border:1px solid var(--ligne);border-radius:8px;font:inherit">
+        <input id="compte-mdp" type="password" autocomplete="new-password" placeholder="Mot de passe (8 caractères au moins)" style="padding:9px 10px;border:1px solid var(--ligne);border-radius:8px;font:inherit">
+      </div>
+      <div class="boutons">
+        <button id="compte-creer" type="button">Créer le compte</button>
+        <button id="compte-tester" type="button">Tester la connexion</button>
+      </div>
+      <p id="compte-etat" class="etat" style="margin:6px 0 0"></p>
+    </div>
   </section>
 
   <section class="carte" id="carte-cours">
@@ -326,7 +339,9 @@ async function diagnostiquer() {
     if (d.supabase) {
       const sb = d.supabase;
       bilan.textContent = sb.statut === "ok"
-        ? `Supabase : connexion OK (connexion par e-mail ${sb.connexion_email ? "activée" : "désactivée"}).`
+        ? `Supabase : connexion OK (connexion par e-mail ${sb.connexion_email ? "activée" : "désactivée"} ; `
+          + `inscriptions ${sb.inscriptions_ouvertes ? "ouvertes" : "fermées"} ; `
+          + `${sb.confirmation_auto ? "confirmation automatique" : "confirmation par e-mail requise"}).`
         : `Supabase : ${sb.statut} — ${sb.detail}.`;
       bilan.style.color = sb.statut === "ok" ? "var(--accent)" : "var(--erreur)";
       zone.appendChild(bilan);
@@ -339,6 +354,22 @@ async function diagnostiquer() {
   } catch (e) { zone.textContent = "Diagnostic indisponible : " + e.message; zone.classList.add("erreur"); }
 }
 $("diagnostic-relancer").addEventListener("click", diagnostiquer);
+
+async function compte(action) {
+  const e = $("compte-etat");
+  const email = $("compte-email").value.trim(), mdp = $("compte-mdp").value;
+  if (!email || mdp.length < 8) { e.textContent = "Saisissez l'e-mail et un mot de passe de 8 caractères au moins."; e.style.color = "var(--erreur)"; return; }
+  e.textContent = action === "creer" ? "Création…" : "Connexion…"; e.style.color = "";
+  try {
+    const rep = await fetch("v1/diagnostic/sunu_mairie/compte", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, mot_de_passe: mdp, action }) });
+    const json = await rep.json();
+    if (!rep.ok) { e.textContent = (json.erreur && json.erreur.message) || "Refusé."; e.style.color = "var(--erreur)"; return; }
+    e.textContent = json.message; e.style.color = ["cree", "connexion_ok"].includes(json.resultat) ? "var(--accent)" : "";
+  } catch (err) { e.textContent = "Échec : " + err.message; e.style.color = "var(--erreur)"; }
+}
+$("compte-creer").addEventListener("click", () => compte("creer"));
+$("compte-tester").addEventListener("click", () => compte("tester"));
 
 charger();
 chargerCours();
