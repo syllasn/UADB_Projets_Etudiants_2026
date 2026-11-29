@@ -6,3 +6,5 @@ uvicorn>=0.29
 python-multipart>=0.0.9
 pypdf>=4.0
 python-docx>=1.1
+# Voicebot wolof de Gueye : appel de ses Spaces Hugging Face (Gradio)
+gradio_client>=1.0

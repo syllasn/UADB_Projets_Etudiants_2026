@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-reels="asr_tts_pulaar"                                   # Spaces publics de Cissé : aucun secret requis
+reels="asr_tts_pulaar,voicebot"                          # Spaces publics de Cissé et de Gueye : aucun secret requis
 if [[ -n "${SUNU_MAIRIE_URL:-}" && ( -n "${SUNU_MAIRIE_EMAIL:-}" || -n "${SUNU_MAIRIE_JETON:-}" ) ]]; then
   reels="$reels,sunu_mairie"
 fi

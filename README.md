@@ -6,7 +6,7 @@ Ce dépôt rassemble les huit applications de l'équipe sans les modifier. Il pe
 | --- | --- | --- | --- |
 | `asr_tts_pulaar` | Morlaye Cissé | `asr`, `tts` | **Branché** sur ses Spaces Hugging Face |
 | `sunu_mairie` | Morlaye Cissé | `informer` (état civil en pulaar) | **Branché** sur son serveur (mode information) |
-| `voicebot` | Mamadou Absa Gueye | `transcrire`, `dialogue`, `vocaliser` (services publics, wolof–français) | Dépôt attendu |
+| `voicebot` | Mamadou Absa Gueye | `transcrire`, `dialogue`, `vocaliser` (Wakhalog, services publics wolof–français) | **Branché** : voix wolof réelle (Spaces) ; dialogue réel si `WAKHALOG_API_URL` |
 | `rag` | Abdoulaye Diagne Mbaye | `router`, `query`, `rediger` | Dépôt attendu |
 | `mil` | Amadou Dieye Sarr | `yield` | Dépôt attendu |
 | `sante` | Fawade Boye | `diagnose` | Dépôt attendu |
@@ -132,6 +132,16 @@ curl -X POST localhost:8104/v1/yield -H 'Content-Type: application/json' -d '{"m
 | `selon: <champ>` + `cas:` + `sinon:` | choisir une suite d'étapes selon la valeur d'un champ (langue, domaine…) |
 
 `python -m jokko.cli verifier <pipeline.yaml>` contrôle qu'un pipeline n'appelle que des opérations existantes.
+
+## Voicebot wolof de Gueye (Wakhalog)
+
+- `voicebot.transcrire` : son Space `Magdji08/wakhalog-asr-wolof` (Whisper large-v2 + LoRA Whosper).
+- `voicebot.vocaliser` : son Space `Magdji08/wakhalog-tts-wolof` (Oolel-Voices, voix wolof).
+- `voicebot.dialogue` : son chat public `POST /api/chat/public` (sans compte), si `WAKHALOG_API_URL` est défini.
+
+Les Spaces sont publics : la voix wolof marche sans secret. Leur quota GPU est limité
+(quelques minutes par jour) ; `HF_TOKEN` le fait compter sur un compte Hugging Face.
+La voix est wolof : une réponse en français est lue avec la voix wolof.
 
 ## Chaîne services publics : deux branches
 
