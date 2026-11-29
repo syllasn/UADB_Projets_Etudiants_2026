@@ -34,6 +34,11 @@ from adapters._base import Adapter as _Base
 
 LANGUE_WAKHALOG = {"wol": "wo", "fra": "fr"}
 
+# Le Space ASR de Gueye ne renvoie pas une chaîne vide quand il refuse un enregistrement :
+# il renvoie une phrase d'explication (deploy/spaces/asr/app.py). Il ne faut pas la
+# prendre pour la question de l'usager.
+REFUS_ASR = ("Rien d'exploitable dans cet enregistrement", "Aucun son reçu")
+
 
 class Adapter(_Base):
     nom = "voicebot"
@@ -80,7 +85,12 @@ class Adapter(_Base):
             texte = self._space("asr_space", "/transcribe", msg.request_id, chemin_audio=self._handle_file(chemin))
         finally:
             Path(chemin).unlink(missing_ok=True)
-        return (texte or "").strip()
+        texte = (texte or "").strip()
+        if not texte or texte.startswith(REFUS_ASR):
+            raise ModuleError("RIEN_ENTENDU",
+                              texte or "aucune parole reconnue : parlez plus longtemps et plus près du micro",
+                              self.nom, msg.request_id)
+        return texte
 
     # --- Opérations ---------------------------------------------------------
     @operation("requete/v1", "transcription/v1")
@@ -104,10 +114,11 @@ class Adapter(_Base):
         api = (self.config.get("api_url") or "").rstrip("/")
         if self.simulation or not api:
             note = "" if self.simulation else " (WAKHALOG_API_URL non défini : dialogue simulé)"
+            entendu = self.texte_saisi(msg) if self.simulation else self._texte_entendu(msg)
             return msg.suite("reponse/v1", {
                 "texte": f"[SIMULATION] réponse Wakhalog sur une démarche administrative{note}",
                 "domaine": "services_publics", "sources": [], "confiance": None,
-                "audio": None, "questions_suivantes": []}, source=self.nom)
+                "audio": None, "questions_suivantes": [], "question_entendue": entendu}, source=self.nom)
         question = self._texte_entendu(msg)
         langue = LANGUE_WAKHALOG.get(msg.langue, "fr")
         corps, _ = self.http(f"{api}/chat/public", json_corps={"message": question, "langue": langue},

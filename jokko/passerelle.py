@@ -253,7 +253,7 @@ def executer(nom: str, corps: dict):
     try:
         final, sorties = pipe.executer(msg)
     except ModuleError as e:
-        code = 400 if e.code in ("ENTREE_INVALIDE", "FORMAT_INATTENDU") else 502
+        code = 400 if e.code in ("ENTREE_INVALIDE", "FORMAT_INATTENDU", "RIEN_ENTENDU") else 502
         return JSONResponse(status_code=code, content=e.to_dict())
     except NotImplementedError as e:
         return JSONResponse(status_code=501, content={"erreur": {"code": "NON_BRANCHE", "message": str(e)}})
