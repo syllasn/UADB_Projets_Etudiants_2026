@@ -11,6 +11,7 @@
   main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
   h1 { font-size:24px; font-weight:600; margin:0 0 4px; }
   .sous { color:var(--doux); margin:0 0 20px; }
+  #resultat { scroll-margin-top: 12px; }
   .carte { background:var(--carte); border:1px solid var(--ligne); border-radius:12px; padding:18px; margin-bottom:16px; }
   label { display:block; font-size:14px; color:var(--doux); margin-bottom:6px; }
   .ligne { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -76,6 +77,14 @@
     </div>
   </section>
 
+  <section id="resultat" class="carte" hidden>
+    <div class="bloc"><h3>Parcours</h3><div id="trace" class="trace"></div></div>
+    <div class="bloc"><h3>Transcription</h3><div id="transcription"></div></div>
+    <div class="bloc"><h3>Réponse</h3><div id="reponse" class="reponse"></div><audio id="ecoute-reponse" controls hidden></audio></div>
+    <div id="duree" class="etat"></div>
+    <details><summary>Détail des étapes (JSON)</summary><pre id="brut"></pre></details>
+  </section>
+
   <section class="carte" id="carte-diagnostic">
     <h2 style="font-size:17px;font-weight:600;margin:0 0 4px">Configuration de SUNU-MAIRIE (Cissé)</h2>
     <p class="etat" style="margin:0 0 10px">Secrets Codespaces reçus par la plateforme. Aucune valeur n'est affichée.</p>
@@ -128,13 +137,6 @@
     </div>
   </section>
 
-  <section id="resultat" class="carte" hidden>
-    <div class="bloc"><h3>Parcours</h3><div id="trace" class="trace"></div></div>
-    <div class="bloc"><h3>Transcription</h3><div id="transcription"></div></div>
-    <div class="bloc"><h3>Réponse</h3><div id="reponse" class="reponse"></div><audio id="ecoute-reponse" controls hidden></audio></div>
-    <div id="duree" class="etat"></div>
-    <details><summary>Détail des étapes (JSON)</summary><pre id="brut"></pre></details>
-  </section>
 </main>
 
 <script>
@@ -234,7 +236,12 @@ $("envoyer").addEventListener("click", async () => {
   try {
     const rep = await fetch("v1/pipelines/" + nom, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
     const json = await rep.json();
-    if (!rep.ok) { const e = json.erreur || {}; etat(`Erreur ${rep.status} · ${e.code || ""} : ${e.message || JSON.stringify(json)}`, true); return; }
+    if (!rep.ok) {
+      const e = json.erreur || {};
+      const conseil = e.code === "RIEN_ENTENDU" ? " Réessayez en parlant 2 à 3 secondes, près du micro." : "";
+      etat(`Erreur ${rep.status} · ${e.code || ""} : ${e.message || JSON.stringify(json)}${conseil}`, true);
+      return;
+    }
     afficher(json); etat("Terminé.");
   } catch (e) { etat("Échec de l'appel : " + e.message, true); }
   finally { $("envoyer").disabled = false; }
@@ -242,13 +249,15 @@ $("envoyer").addEventListener("click", async () => {
 
 function afficher(r) {
   $("resultat").hidden = false;
+  $("resultat").scrollIntoView({ behavior: "smooth", block: "start" });
   const trace = $("trace"); trace.innerHTML = "";
   r.trace.forEach((m, i) => {
     if (i) trace.append(" → ");
     const s = document.createElement("span"); s.className = "m"; s.textContent = m; trace.appendChild(s);
   });
   const transcrite = Object.values(r.etapes).find(e => e.schema === "transcription/v1");
-  $("transcription").textContent = transcrite ? transcrite.payload.texte : "—";
+  $("transcription").textContent = (transcrite && transcrite.payload.texte)
+    || (r.final.payload && r.final.payload.question_entendue) || "— (aucune transcription)";
   const p = r.final.payload || {};
   $("reponse").textContent = p.texte || p.message || "—";
   const a = $("ecoute-reponse");

@@ -181,3 +181,29 @@ class TestVoixFacultative(unittest.TestCase):
         msg = Envelope(schema="requete/v1", langue="fra", source="test", payload={})
         with self.assertRaises(ModuleError):
             p.executer(msg)
+
+
+@unittest.skipUnless(GRADIO, "gradio_client non installé")
+class TestRefusDuSpace(unittest.TestCase):
+    """Le Space ASR de Gueye renvoie une phrase d'explication quand il refuse l'audio."""
+
+    def test_refus_non_pris_pour_une_question(self):
+        class SpaceQuiRefuse(FauxSpace):
+            def predict(self, api_name=None, **kw):
+                return ("Rien d'exploitable dans cet enregistrement : trop court, trop faible, "
+                        "ou silencieux. Parlez plus près du micro.")
+
+        ancien = os.environ.get("JOKKO_MODULES_REELS")
+        os.environ["JOKKO_MODULES_REELS"] = "voicebot"
+        try:
+            reg = Registry()
+            mod = reg.module("voicebot"); mod.setup(); mod._pret = True
+            mod._client_gradio = SpaceQuiRefuse
+            msg = Envelope(schema="requete/v1", langue="wol", source="test",
+                           payload={"canal": "voix", "audio": {"donnees_base64": base64.b64encode(b"RIFF").decode()}})
+            with self.assertRaises(ModuleError) as ctx:
+                reg.appeler("voicebot.transcrire", msg)
+        finally:
+            os.environ.pop("JOKKO_MODULES_REELS", None) if ancien is None else os.environ.__setitem__("JOKKO_MODULES_REELS", ancien)
+        self.assertEqual(ctx.exception.code, "RIEN_ENTENDU")
+        self.assertIn("trop court", ctx.exception.message)
