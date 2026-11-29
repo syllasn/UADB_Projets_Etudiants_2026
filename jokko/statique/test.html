@@ -254,6 +254,9 @@ function afficher(r) {
   const a = $("ecoute-reponse");
   const b64 = p.audio && p.audio.donnees_base64;
   if (b64 && b64.length > 200) { a.src = "data:audio/wav;base64," + b64; a.hidden = false; } else { a.hidden = true; }
+  (p.avertissements || []).forEach(a => {
+    $("reponse").textContent += `\n⚠ Voix indisponible (${a.code}) : ${a.message}`;
+  });
   const src = (p.sources || [])[0];
   if (src && src.type === "cours") $("reponse").textContent += `\n— d'après : ${src.titre}`;
   const m = p.mesures || {};

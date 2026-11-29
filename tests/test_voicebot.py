@@ -145,3 +145,39 @@ class TestVoicebotSansBackend(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(GRADIO, "gradio_client non installé")
+class TestVoixFacultative(unittest.TestCase):
+    """Space de synthèse en pause : la réponse écrite arrive quand même, avec un avertissement."""
+
+    def test_space_en_pause(self):
+        class SpaceEnPause(FauxSpace):
+            def predict(self, api_name=None, **kw):
+                if api_name == "/synthesize":
+                    raise RuntimeError("The current space is in the invalid state: PAUSED.")
+                return super().predict(api_name=api_name, **kw)
+
+        ancien = os.environ.get("JOKKO_MODULES_REELS")
+        os.environ["JOKKO_MODULES_REELS"] = "voicebot"
+        try:
+            reg = Registry()
+            mod = reg.module("voicebot"); mod.setup(); mod._pret = True
+            mod._client_gradio = SpaceEnPause
+            msg = Envelope(schema="requete/v1", langue="wol", source="test", payload={"canal": "texte", "texte": "Naka?"})
+            final, _ = Pipeline.depuis_fichier(RACINE / "pipelines/services_publics.yaml", reg).executer(msg)
+        finally:
+            os.environ.pop("JOKKO_MODULES_REELS", None) if ancien is None else os.environ.__setitem__("JOKKO_MODULES_REELS", ancien)
+        self.assertEqual(final.schema, "reponse/v1")
+        self.assertTrue(final.payload["texte"])                       # la réponse écrite est là
+        self.assertIsNone(final.payload.get("audio"))
+        self.assertEqual(final.payload["avertissements"][0]["code"], "SERVICE_INJOIGNABLE")
+        self.assertIn("PAUSED", final.payload["avertissements"][0]["message"])
+
+    def test_etape_obligatoire_echoue_toujours(self):
+        from jokko import Pipeline as P
+        reg = Registry()
+        p = P({"nom": "t", "etapes": [{"utilise": "rag.query"}]}, reg)       # mauvais format, non optionnel
+        msg = Envelope(schema="requete/v1", langue="fra", source="test", payload={})
+        with self.assertRaises(ModuleError):
+            p.executer(msg)

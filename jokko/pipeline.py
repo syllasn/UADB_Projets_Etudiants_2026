@@ -23,7 +23,10 @@ Règles :
   - `entree: <id>` la fait repartir de la sortie d'une étape nommée (`depart` = message initial) ;
   - `si: {champ: langue, egal: fuc}` (ou `dans: [...]`) saute l'étape si la condition est fausse ;
   - `params: {...}` est transmis à l'opération ;
-  - `selon` + `cas` (+ `sinon`) choisit une sous-liste d'étapes selon la valeur d'un champ.
+  - `selon` + `cas` (+ `sinon`) choisit une sous-liste d'étapes selon la valeur d'un champ ;
+  - `optionnel: true` : si l'étape échoue (service en pause, quota épuisé…), la chaîne
+    continue avec le message précédent, et l'échec est noté dans payload.avertissements.
+    Réservé aux étapes de confort, comme la synthèse vocale : la réponse écrite reste.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ from typing import Any
 import yaml
 
 from .envelope import Envelope
+from .module import ModuleError
 from .registry import Registry
 
 
@@ -79,12 +83,19 @@ class Pipeline:
             entree = sorties[e["entree"]] if "entree" in e else courant
             if "si" in e and not self._condition(e["si"], entree):
                 continue
-            if "selon" in e:
-                valeur = entree.get(e["selon"])
-                branche = e.get("cas", {}).get(valeur, e.get("sinon", []))
-                resultat = self._executer(branche, entree, sorties)
-            else:
-                resultat = self.registre.appeler(e["utilise"], entree, **e.get("params", {}))
+            try:
+                if "selon" in e:
+                    valeur = entree.get(e["selon"])
+                    branche = e.get("cas", {}).get(valeur, e.get("sinon", []))
+                    resultat = self._executer(branche, entree, sorties)
+                else:
+                    resultat = self.registre.appeler(e["utilise"], entree, **e.get("params", {}))
+            except ModuleError as err:
+                if not e.get("optionnel"):
+                    raise
+                note = {"etape": e.get("id", e.get("utilise", "?")), "code": err.code, "message": err.message}
+                payload = {**entree.payload, "avertissements": [*entree.payload.get("avertissements", []), note]}
+                resultat = entree.suite(entree.schema, payload, source=f"{err.service}:échec")
             sorties[e.get("id", f"{e.get('utilise', 'branche')}#{i}")] = resultat
             courant = resultat
         return courant

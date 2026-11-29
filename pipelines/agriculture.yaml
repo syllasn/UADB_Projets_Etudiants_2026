@@ -9,4 +9,5 @@ etapes:
   - id: reponse
     utilise: rag.rediger
   - id: voix
+    optionnel: true
     utilise: asr_tts_pulaar.tts
