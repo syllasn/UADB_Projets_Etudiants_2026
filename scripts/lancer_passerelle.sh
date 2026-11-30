@@ -34,6 +34,19 @@ if [[ -n "${EDUCATION_MODELE_GGUF:-}" ]] && python -c "import llama_cpp" 2>/dev/
   reels="$reels,education"
 fi
 
+# Traduction vers le français : moteur LLM si une clé est fournie, sinon NLLB local
+if [[ -n "${TRADUCTION_LLM_CLE:-}" ]]; then
+  reels="$reels,traduction"
+else
+  if ! python -c "import transformers, torch, sentencepiece" 2>/dev/null; then
+    echo "Installation du moteur de traduction NLLB (une seule fois, ~1 min)…" >&2
+    pip install -q -r requirements-traduction.txt >&2 || echo "Installation NLLB échouée : traduction en simulation." >&2
+  fi
+  if python -c "import transformers, torch, sentencepiece" 2>/dev/null; then
+    reels="$reels,traduction"
+  fi
+fi
+
 export JOKKO_MODULES_REELS="${JOKKO_MODULES_REELS:-$reels}"
 
 echo "Modules réels : $JOKKO_MODULES_REELS (les autres en simulation)"

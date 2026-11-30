@@ -1,0 +1,18 @@
+# Voix en wolof ou en pulaar -> texte dans la langue parlée -> texte en français.
+# Réutilise les reconnaissances vocales de Morlaye Cissé (pulaar) et de
+# Mamadou Absa Gueye (wolof), puis le module de traduction de l'orchestrateur.
+# Usage : un agent, un médecin ou un enseignant lit en français ce qu'un usager a dit.
+nom: voix_vers_francais
+etapes:
+  - id: transcription
+    selon: langue
+    cas:
+      fuc:
+        - utilise: asr_tts_pulaar.asr
+    sinon:                      # wolof
+      - utilise: voicebot.transcrire
+
+  - id: francais
+    utilise: traduction.traduire
+    params:
+      vers: fra

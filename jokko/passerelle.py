@@ -87,6 +87,9 @@ SECRETS = {
         "SUNU_MAIRIE_EMAIL": "compte citoyen de test (e-mail)",
         "SUNU_MAIRIE_MOT_DE_PASSE": "compte citoyen de test (mot de passe)",
     },
+    "traduction": {
+        "TRADUCTION_LLM_CLE": "clé OpenRouter (facultative : meilleure traduction du pulaar ; sinon NLLB local)",
+    },
 }
 
 
@@ -283,4 +286,11 @@ if os.environ.get("JOKKO_PRECHAUFFER") == "1":
                         urllib.request.urlopen(url, timeout=120).read(64)
                     except Exception:
                         pass
+        def charger_traduction():
+            try:
+                registre.module("traduction").prechauffer()
+            except Exception:
+                pass
+
         threading.Thread(target=ping, daemon=True).start()
+        threading.Thread(target=charger_traduction, daemon=True).start()

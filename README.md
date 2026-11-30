@@ -143,6 +143,21 @@ Les Spaces sont publics : la voix wolof marche sans secret. Leur quota GPU est l
 (quelques minutes par jour) ; `HF_TOKEN` le fait compter sur un compte Hugging Face.
 La voix est wolof : une réponse en français est lue avec la voix wolof.
 
+## Voix en wolof ou en pulaar vers texte français
+
+Pipeline `voix_vers_francais` : la voix passe par la reconnaissance vocale de
+Cissé (pulaar) ou de Gueye (wolof), puis par le module `traduction` de
+l'orchestrateur. La page affiche le texte entendu, puis sa traduction française.
+
+| Moteur | Quand | Qualité |
+|---|---|---|
+| `nllb` (NLLB-200 600M, sur la machine) | par défaut, sans clé | correct en wolof ; approximatif en pulaar (signalé) |
+| `llm` (Gemini 2.5 Flash via OpenRouter) | si le secret `TRADUCTION_LLM_CLE` existe | meilleur en pulaar ; payant, en ligne |
+
+NLLB pèse environ 2,5 Go : il est téléchargé au premier lancement, en arrière-plan.
+Licence du modèle : CC-BY-NC 4.0 (recherche, pas d'usage commercial).
+L'opération `traduction.traduire` accepte `vers: wol` ou `vers: fuc` pour l'autre sens.
+
 ## Chaîne services publics : deux branches
 
 ```text

@@ -31,7 +31,9 @@ class TestPipelines(unittest.TestCase):
 
     def test_catalogue_couvre_les_huit_modules(self):
         modules = {c["cible"].split(".")[0] for c in self.registre.catalogue()}
-        self.assertEqual(len(modules), 10)  # 8 membres ; Cissé (voix + SUNU-MAIRIE) et Diallo (éducation + frugal) en portent deux
+        # 8 membres ; Cissé (voix + SUNU-MAIRIE) et Diallo (éducation + frugal) en portent deux ;
+        # plus la traduction, propre à l'orchestrateur
+        self.assertEqual(len(modules), 11)
 
     def test_operations_declarees_existent_dans_les_adaptateurs(self):
         for nom, d in self.registre.decl.items():

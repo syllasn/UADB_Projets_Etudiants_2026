@@ -122,6 +122,22 @@ modules:
     operations:
       benchmark: { recoit: requete/v1, renvoie: prediction/v1 }
 
+  traduction:
+    responsable: Équipe d'intégration (orchestrateur)
+    repo: ""            # module propre à l'orchestrateur : aucun dépôt d'étudiant ne traduit vers le français
+    ref: main
+    mode: local
+    url: http://localhost:8111
+    config:
+      moteur: ${TRADUCTION_MOTEUR:-auto}         # auto : llm si une clé est fournie, sinon nllb (local, gratuit)
+      nllb_modele: ${TRADUCTION_NLLB_MODELE:-facebook/nllb-200-distilled-600M}
+      llm_url: ${TRADUCTION_LLM_URL:-https://openrouter.ai/api/v1}
+      llm_modele: ${TRADUCTION_LLM_MODELE:-google/gemini-2.5-flash}
+      llm_cle: ${TRADUCTION_LLM_CLE:-}           # secret Codespaces uniquement
+      delai_s: 60
+    operations:
+      traduire: { recoit: transcription/v1, renvoie: reponse/v1 }   # params : vers=fra|wol|fuc
+
   ddos:
     responsable: Fatou Mbengue
     repo: https://github.com/faty-mbengue/ddos-monitor-system
