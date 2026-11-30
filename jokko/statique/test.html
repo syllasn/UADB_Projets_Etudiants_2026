@@ -264,10 +264,12 @@ function afficher(r) {
   const b64 = p.audio && p.audio.donnees_base64;
   if (b64 && b64.length > 200) { a.src = "data:audio/wav;base64," + b64; a.hidden = false; } else { a.hidden = true; }
   (p.avertissements || []).forEach(a => {
-    $("reponse").textContent += `\n⚠ Voix indisponible (${a.code}) : ${a.message}`;
+    const quoi = a.code === "TRADUCTION_APPROXIMATIVE" ? "Traduction approximative" : `Voix indisponible (${a.code})`;
+    $("reponse").textContent += `\n⚠ ${quoi} : ${a.message}`;
   });
   const src = (p.sources || [])[0];
   if (src && src.type === "cours") $("reponse").textContent += `\n— d'après : ${src.titre}`;
+  if (p.moteur && p.moteur !== "aucun") $("reponse").textContent += `\n— traduit par : ${p.modele || p.moteur}`;
   const m = p.mesures || {};
   const detail = m.latence_s ? ` · modèle : ${m.latence_s} s, ${m.tokens} tokens (${m.tokens_par_s ?? "?"} tokens/s)` : "";
   $("duree").textContent = `Durée : ${(r.duree_ms / 1000).toFixed(1)} s${detail}`;

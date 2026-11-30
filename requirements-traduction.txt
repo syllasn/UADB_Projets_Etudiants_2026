@@ -1,0 +1,6 @@
+# Module `traduction`, moteur NLLB local (le moteur LLM n'a besoin de rien de plus).
+# Torch en version CPU : bien plus léger que la version CUDA, suffisant pour NLLB 600M.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu        # « +cpu » : sans lui pip prend la version GPU de PyPI (plusieurs Go)
+transformers>=4.40,<5
+sentencepiece>=0.2
